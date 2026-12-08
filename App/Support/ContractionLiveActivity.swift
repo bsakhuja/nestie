@@ -51,8 +51,8 @@ final class ContractionLiveActivity {
         // screen doesn't show a confident-looking timer from a dead session.
         let content = ActivityContent(state: state, staleDate: (latest?.startedAt ?? now).addingTimeInterval(Self.idleEndAfter))
 
-        if let activity = current {
-            Task { await activity.update(content) }
+        if current != nil {
+            Task { await Self.updateAll(content) }
             return
         }
 
@@ -71,8 +71,22 @@ final class ContractionLiveActivity {
 
     func end() {
         lastState = nil
+        Task { await Self.endAll() }
+    }
+
+    // `Activity` isn't Sendable, so it must never cross from the main actor
+    // into a task. These nonisolated helpers look the activities up and use
+    // them in the same isolation domain; only the Sendable content crosses.
+
+    nonisolated private static func updateAll(_ content: ActivityContent<ContractionActivityAttributes.ContentState>) async {
         for activity in Activity<ContractionActivityAttributes>.activities {
-            Task { await activity.end(nil, dismissalPolicy: .immediate) }
+            await activity.update(content)
+        }
+    }
+
+    nonisolated private static func endAll() async {
+        for activity in Activity<ContractionActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
         }
     }
 }
