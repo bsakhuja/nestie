@@ -11,7 +11,7 @@ import SwiftData
 /// - `id: UUID` is a stable identity for a future CKSyncEngine mapping;
 ///   it is not unique-constrained, so dedupe by `id` in app logic if needed
 enum SchemaV1: VersionedSchema {
-    static let versionIdentifier = Schema.Version(1, 0, 0)
+    static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
     static var models: [any PersistentModel.Type] {
         [LaborSession.self, Contraction.self]
     }
