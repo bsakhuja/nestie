@@ -20,7 +20,7 @@ struct ContractionLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.leading) {
                     Label(state.activeStartedAt == nil ? "Resting" : "Contraction", systemImage: "timer")
                         .font(.headline)
-                        .foregroundStyle(state.activeStartedAt == nil ? .secondary : Color.red)
+                        .foregroundStyle(state.activeStartedAt == nil ? Color.secondary : Color.red)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     PrimaryTimer(state: state)

@@ -52,7 +52,7 @@ struct ContractionsView: View {
                         Button { editing = entry.contraction } label: {
                             ContractionRow(entry: entry)
                         }
-                        .tint(.primary)
+                        .tint(Color.primary)
                         .swipeActions {
                             Button(role: .destructive) {
                                 store.delete(entry.contraction)

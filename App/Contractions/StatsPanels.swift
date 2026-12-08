@@ -87,7 +87,7 @@ struct FiveOneOnePanel: View {
                 }
             }
             ProgressView(value: status.progress)
-                .tint(status.isMet ? .green : .accentColor)
+                .tint(status.isMet ? Color.green : Color.accentColor)
                 .accessibilityHidden(true)
             Text(summary)
                 .font(.subheadline)
