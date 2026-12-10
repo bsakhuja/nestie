@@ -1,17 +1,35 @@
+import NestieCore
 import SwiftUI
 
 /// Every planned feature has a tab case now; unbuilt ones are hidden by
 /// `isAvailable` so later phases only flip a flag and supply a view.
 enum AppTab: String, CaseIterable, Identifiable {
-    case contractions, feed, sleep, milestones, appointments, symptoms
+    case contractions, feed, sleep, milestones, appointments, symptoms, settings
 
     var id: Self { self }
 
     var isAvailable: Bool {
         switch self {
-        case .contractions: true
+        case .contractions, .settings: true
         case .feed, .sleep, .milestones, .appointments, .symptoms: false
         }
+    }
+
+    /// The feature gating this tab by `AppMode`; nil means always shown.
+    var feature: Feature? {
+        switch self {
+        case .contractions: .contractions
+        case .feed: .feed
+        case .sleep: .sleep
+        case .milestones: .milestones
+        case .appointments: .appointments
+        case .symptoms: .symptoms
+        case .settings: nil
+        }
+    }
+
+    func isVisible(in mode: AppMode) -> Bool {
+        feature.map(mode.includes) ?? true
     }
 
     var title: String {
@@ -22,6 +40,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .milestones: "Milestones"
         case .appointments: "Appointments"
         case .symptoms: "Symptoms"
+        case .settings: "Settings"
         }
     }
 
@@ -33,6 +52,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .milestones: "star"
         case .appointments: "calendar"
         case .symptoms: "list.bullet.clipboard"
+        case .settings: "gearshape"
         }
     }
 
@@ -40,6 +60,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     var content: some View {
         switch self {
         case .contractions: ContractionsView()
+        case .settings: SettingsView()
         case .feed, .sleep, .milestones, .appointments, .symptoms: ComingSoonView(tab: self)
         }
     }

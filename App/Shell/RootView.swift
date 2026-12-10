@@ -1,14 +1,16 @@
+import NestieCore
 import SwiftUI
 
 struct RootView: View {
     /// Set to true (or wire to a debug setting) to see placeholder tabs.
     var showsUnavailableTabs = false
 
+    @AppStorage(AppMode.storageKey) private var mode: AppMode = .default
     @SceneStorage("selectedTab") private var selection: AppTab = .contractions
     @State private var showsSplash = true
 
     private var tabs: [AppTab] {
-        AppTab.allCases.filter { $0.isAvailable || showsUnavailableTabs }
+        AppTab.allCases.filter { ($0.isAvailable || showsUnavailableTabs) && $0.isVisible(in: mode) }
     }
 
     var body: some View {
@@ -25,6 +27,10 @@ struct RootView: View {
                     .transition(.identity)
                     .zIndex(1)
             }
+        }
+        // A mode switch can hide the selected tab; fall back to the first one.
+        .onChange(of: mode) {
+            if !tabs.contains(selection), let first = tabs.first { selection = first }
         }
     }
 }
