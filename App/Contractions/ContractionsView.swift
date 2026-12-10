@@ -15,6 +15,7 @@ struct ContractionsView: View {
     @State private var editing: Contraction?
     @State private var isAddingMissed = false
     @State private var isConfirmingClear = false
+    @State private var shareRequest: ContractionShareRequest?
     @ScaledMetric(relativeTo: .largeTitle) private var buttonHeight: CGFloat = 168
 
     /// Gap between the floating button and the bottom of the screen area.
@@ -95,6 +96,11 @@ struct ContractionsView: View {
         .sheet(isPresented: $isAddingMissed) {
             ContractionEditor(mode: .add, store: store, now: clock.now())
         }
+        .sheet(item: $shareRequest) { request in
+            ActivityView(items: request.activityItems())
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
+        }
         .confirmationDialog(
             "Clear this session?",
             isPresented: $isConfirmingClear,
@@ -135,17 +141,14 @@ struct ContractionsView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                ShareLink(
-                    item: ContractionShareItem(samples: samples, rule: rule, format: .text),
-                    subject: Text("Contractions"),
-                    preview: SharePreview("Contractions (text)")
-                ) {
+                Button {
+                    shareRequest = ContractionShareRequest(format: .text, samples: samples, rule: rule)
+                } label: {
                     Label("Share as Text", systemImage: "doc.plaintext")
                 }
-                ShareLink(
-                    item: ContractionShareItem(samples: samples, rule: rule, format: .csv),
-                    preview: SharePreview("Contractions (CSV)")
-                ) {
+                Button {
+                    shareRequest = ContractionShareRequest(format: .csv, samples: samples, rule: rule)
+                } label: {
                     Label("Share as CSV", systemImage: "tablecells")
                 }
                 Divider()
