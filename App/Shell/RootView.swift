@@ -6,18 +6,28 @@ struct RootView: View {
     var showsUnavailableTabs = false
 
     @AppStorage(AppMode.storageKey) private var mode: AppMode = .default
-    @SceneStorage("selectedTab") private var selection: AppTab = .contractions
+    @SceneStorage("selectedTab") private var selection: AppTab = .today
     @State private var showsSplash = true
 
     private var tabs: [AppTab] {
         AppTab.allCases.filter { ($0.isAvailable || showsUnavailableTabs) && $0.isVisible(in: mode) }
     }
 
+    /// Today is the one tab that needs to switch tabs itself.
+    @ViewBuilder
+    private func content(for tab: AppTab) -> some View {
+        if tab == .today {
+            TodayView(open: { selection = $0 })
+        } else {
+            tab.content
+        }
+    }
+
     var body: some View {
         ZStack {
             TabView(selection: $selection) {
                 ForEach(tabs) { tab in
-                    tab.content
+                    content(for: tab)
                         .tabItem { Label(tab.title, systemImage: tab.systemImage) }
                         .tag(tab)
                 }

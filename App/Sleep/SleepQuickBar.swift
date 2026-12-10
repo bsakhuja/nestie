@@ -12,12 +12,10 @@ struct SleepQuickBar: View {
     /// User's explicit pick; `nil` follows the time-of-day suggestion.
     @State private var picked: SleepKind?
 
-    @ScaledMetric(relativeTo: .headline) private var buttonHeight: CGFloat = 52
-
     var body: some View {
         VStack(spacing: 10) {
             if let active {
-                asleepControls(active)
+                SleepRunningCard(sleep: active, onWake: onWake)
             } else {
                 idleControls
             }
@@ -45,8 +43,17 @@ struct SleepQuickBar: View {
             .accessibilityHint("Baby has fallen asleep.")
         }
     }
+}
 
-    private func asleepControls(_ sleep: Sleep) -> some View {
+/// The running-sleep card: type, live elapsed time and a Wake button. Used by
+/// the Sleep tab's bottom bar and the Today screen.
+struct SleepRunningCard: View {
+    let sleep: Sleep
+    let onWake: () -> Void
+
+    @ScaledMetric(relativeTo: .headline) private var buttonHeight: CGFloat = 52
+
+    var body: some View {
         VStack(spacing: 12) {
             VStack(spacing: 2) {
                 Text(sleep.kind.rowTitle)
