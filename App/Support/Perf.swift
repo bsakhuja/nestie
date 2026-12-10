@@ -23,7 +23,6 @@ enum Perf {
 
     static func log(_ message: @autoclosure () -> String) {
         let text = message()
-        logger.notice("[Perf] +\(ms())ms \(text, privacy: .public)")
         print("[Perf] +\(ms())ms \(text)")
     }
 
@@ -43,26 +42,29 @@ enum Perf {
         return result
     }
 
-    /// Reports main-thread stalls (> 100 ms) with the last mark.
+    /// Reports main-thread stalls (> 100 ms), once each, with the last mark.
     static func startStallMonitor() {
         let thread = Thread {
             while true {
                 let sent = ContinuousClock.now
-                nonisolated(unsafe) var answered = false
-                DispatchQueue.main.async { answered = true }
-                Thread.sleep(forTimeInterval: 0.05)
-                while !answered {
-                    Thread.sleep(forTimeInterval: 0.01)
-                    let waited = ContinuousClock.now - sent
-                    let waitedMs = Int(waited.components.seconds * 1000 + waited.components.attoseconds / 1_000_000_000_000_000)
-                    if waitedMs > 100, waitedMs % 50 < 12 {
-                        log("MAIN THREAD STALLED \(waitedMs) ms; last mark: \(lock.withLock { $0 })")
-                    }
+                let semaphore = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { semaphore.signal() }
+                semaphore.wait()
+                let d = ContinuousClock.now - sent
+                let delay = Int(d.components.seconds * 1000 + d.components.attoseconds / 1_000_000_000_000_000)
+                if delay > 100 {
+                    log("MAIN THREAD STALLED \(delay) ms (ended now); last mark: \(lock.withLock { $0 })")
                 }
+                Thread.sleep(forTimeInterval: 0.05)
             }
         }
         thread.qualityOfService = .utility
         thread.start()
+    }
+
+    /// Launch-argument switch for A/B experiments, e.g. `-perfNoShadow`.
+    static func flag(_ name: String) -> Bool {
+        ProcessInfo.processInfo.arguments.contains("-perf" + name)
     }
     #else
     static func log(_ message: @autoclosure () -> String) {}
@@ -70,5 +72,6 @@ enum Perf {
     @discardableResult
     static func measure<T>(_ label: String, warnAfter: Double = 8, _ body: () -> T) -> T { body() }
     static func startStallMonitor() {}
+    static func flag(_ name: String) -> Bool { false }
     #endif
 }

@@ -88,7 +88,7 @@ struct ContractionsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
-        .keepsScreenAwake()
+        .modifier(OptionalKeepAwake(enabled: !Perf.flag("NoKeepAwake")))
         .sensoryFeedback(trigger: feedback) { _, event in event.feedback }
         .accessibilityAction(.magicTap) { toggle() }
         .onChange(of: samples, initial: true) { _, newValue in
@@ -130,7 +130,7 @@ struct ContractionsView: View {
     private var floatingButton: some View {
         timerButton
             .frame(height: buttonHeight)
-            .shadow(color: .black.opacity(0.28), radius: 12, y: 5)
+            .shadow(color: .black.opacity(Perf.flag("NoShadow") ? 0 : 0.28), radius: Perf.flag("NoShadow") ? 0 : 12, y: 5)
             .padding(.horizontal, 20)
             .padding(.top, 20)
             .padding(.bottom, Self.floatingBottomInset)
@@ -148,6 +148,9 @@ struct ContractionsView: View {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 let _ = Perf.log("toolbar Menu content built (\(contractions.count) contractions)")
+                if Perf.flag("SimpleMenu") {
+                    Button("Test") {}
+                } else {
                 Button {
                     shareRequest = ContractionShareRequest(format: .text, samples: samples, rule: rule)
                 } label: {
@@ -171,6 +174,7 @@ struct ContractionsView: View {
                     Label("Clear Session", systemImage: "trash")
                 }
                 .disabled(contractions.isEmpty)
+                }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
@@ -188,6 +192,20 @@ struct ContractionsView: View {
 
 /// Distinct haptics for start and stop, triggered by explicit taps only (not
 /// by state changes from edits or sync).
+#if DEBUG
+private struct OptionalKeepAwake: ViewModifier {
+    let enabled: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.keepsScreenAwake() } else { content }
+    }
+}
+#else
+private struct OptionalKeepAwake: ViewModifier {
+    let enabled: Bool
+    func body(content: Content) -> some View { content.keepsScreenAwake() }
+}
+#endif
+
 private struct FeedbackEvent: Equatable {
     enum Kind { case started, stopped }
     private(set) var kind: Kind = .started
