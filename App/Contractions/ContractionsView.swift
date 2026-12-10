@@ -32,10 +32,6 @@ struct ContractionsView: View {
     }
 
     var body: some View {
-        #if DEBUG
-        let _ = Self._printChanges()
-        let _ = Perf.log("ContractionsView.body (\(contractions.count) contractions)")
-        #endif
         NavigationStack {
                 List {
                     // Stats also re-render whenever the data changes. The ticks
@@ -88,13 +84,11 @@ struct ContractionsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
         }
-        .modifier(OptionalKeepAwake(enabled: !Perf.flag("NoKeepAwake")))
+        .keepsScreenAwake()
         .sensoryFeedback(trigger: feedback) { _, event in event.feedback }
         .accessibilityAction(.magicTap) { toggle() }
         .onChange(of: samples, initial: true) { _, newValue in
-            Perf.measure("LiveActivity.sync (\(newValue.count) samples)") {
-                ContractionLiveActivity.shared.sync(with: newValue, now: clock.now())
-            }
+            ContractionLiveActivity.shared.sync(with: newValue, now: clock.now())
         }
         .sheet(item: $editing) { contraction in
             ContractionEditor(mode: .edit(contraction), store: store, now: clock.now())
@@ -103,7 +97,7 @@ struct ContractionsView: View {
             ContractionEditor(mode: .add, store: store, now: clock.now())
         }
         .sheet(item: $shareRequest) { request in
-            ActivityView(items: Perf.measure("share items (\(request.format))") { request.activityItems() })
+            ActivityView(items: request.activityItems())
                 .presentationDetents([.medium, .large])
                 .ignoresSafeArea()
         }
@@ -130,7 +124,7 @@ struct ContractionsView: View {
     private var floatingButton: some View {
         timerButton
             .frame(height: buttonHeight)
-            .shadow(color: .black.opacity(Perf.flag("NoShadow") ? 0 : 0.28), radius: Perf.flag("NoShadow") ? 0 : 12, y: 5)
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 5)
             .padding(.horizontal, 20)
             .padding(.top, 20)
             .padding(.bottom, Self.floatingBottomInset)
@@ -147,10 +141,6 @@ struct ContractionsView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                let _ = Perf.log("toolbar Menu content built (\(contractions.count) contractions)")
-                if Perf.flag("SimpleMenu") {
-                    Button("Test") {}
-                } else {
                 Button {
                     shareRequest = ContractionShareRequest(format: .text, samples: samples, rule: rule)
                 } label: {
@@ -174,7 +164,6 @@ struct ContractionsView: View {
                     Label("Clear Session", systemImage: "trash")
                 }
                 .disabled(contractions.isEmpty)
-                }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
@@ -192,20 +181,6 @@ struct ContractionsView: View {
 
 /// Distinct haptics for start and stop, triggered by explicit taps only (not
 /// by state changes from edits or sync).
-#if DEBUG
-private struct OptionalKeepAwake: ViewModifier {
-    let enabled: Bool
-    @ViewBuilder func body(content: Content) -> some View {
-        if enabled { content.keepsScreenAwake() } else { content }
-    }
-}
-#else
-private struct OptionalKeepAwake: ViewModifier {
-    let enabled: Bool
-    func body(content: Content) -> some View { content.keepsScreenAwake() }
-}
-#endif
-
 private struct FeedbackEvent: Equatable {
     enum Kind { case started, stopped }
     private(set) var kind: Kind = .started

@@ -3,8 +3,6 @@ import SwiftUI
 
 @main
 struct NestieApp: App {
-    init() { Perf.startStallMonitor() }
-
     var body: some Scene {
         WindowGroup {
             RootView(showsUnavailableTabs: ProcessInfo.processInfo.arguments.contains("-showPlaceholderTabs"))
