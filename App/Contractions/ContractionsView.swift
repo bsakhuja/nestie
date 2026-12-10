@@ -32,6 +32,10 @@ struct ContractionsView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = Self._printChanges()
+        let _ = Perf.log("ContractionsView.body (\(contractions.count) contractions)")
+        #endif
         NavigationStack {
                 List {
                     // Stats also re-render whenever the data changes. The ticks
@@ -88,7 +92,9 @@ struct ContractionsView: View {
         .sensoryFeedback(trigger: feedback) { _, event in event.feedback }
         .accessibilityAction(.magicTap) { toggle() }
         .onChange(of: samples, initial: true) { _, newValue in
-            ContractionLiveActivity.shared.sync(with: newValue, now: clock.now())
+            Perf.measure("LiveActivity.sync (\(newValue.count) samples)") {
+                ContractionLiveActivity.shared.sync(with: newValue, now: clock.now())
+            }
         }
         .sheet(item: $editing) { contraction in
             ContractionEditor(mode: .edit(contraction), store: store, now: clock.now())
@@ -97,7 +103,7 @@ struct ContractionsView: View {
             ContractionEditor(mode: .add, store: store, now: clock.now())
         }
         .sheet(item: $shareRequest) { request in
-            ActivityView(items: request.activityItems())
+            ActivityView(items: Perf.measure("share items (\(request.format))") { request.activityItems() })
                 .presentationDetents([.medium, .large])
                 .ignoresSafeArea()
         }
@@ -141,6 +147,7 @@ struct ContractionsView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                let _ = Perf.log("toolbar Menu content built (\(contractions.count) contractions)")
                 Button {
                     shareRequest = ContractionShareRequest(format: .text, samples: samples, rule: rule)
                 } label: {
