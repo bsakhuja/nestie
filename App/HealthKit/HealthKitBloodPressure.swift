@@ -23,7 +23,13 @@ final class HealthKitBloodPressure {
     private let correlationType = HKCorrelationType(.bloodPressure)
     private let unit = HKUnit.millimeterOfMercury()
 
-    static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
+    /// Build-time switch. Off while HealthKit provisioning is pending: the
+    /// entitlement is out of project.yml, so the Health UI is hidden and
+    /// nothing touches HealthKit. To resume, `git revert` the "Pause HealthKit"
+    /// commit (it removes this flag and restores the entitlement).
+    static let isEnabledInBuild = false
+
+    static var isAvailable: Bool { isEnabledInBuild && HKHealthStore.isHealthDataAvailable() }
 
     private var shareTypes: Set<HKSampleType> { [systolicType, diastolicType] }
     /// HealthKit throws (an uncaught NSException) if a correlation type is in

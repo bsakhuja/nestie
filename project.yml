@@ -43,11 +43,7 @@ targets:
       - target: NestieWidgets
     entitlements:
       path: App/Nestie.entitlements
-      properties:
-        # Blood pressure read/write. Needs a team that can use HealthKit;
-        # Xcode adds the capability to the App ID on first signed build.
-        com.apple.developer.healthkit: true
-        com.apple.developer.healthkit.access: []
+      properties: {}
     info:
       path: App/Info.plist
       properties:

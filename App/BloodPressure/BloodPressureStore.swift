@@ -15,7 +15,9 @@ struct BloodPressureStore {
     let context: ModelContext
     let clock: AppClock
 
-    private var syncsWithHealth: Bool { UserDefaults.standard.bool(forKey: Self.healthSyncKey) }
+    private var syncsWithHealth: Bool {
+        HealthKitBloodPressure.isEnabledInBuild && UserDefaults.standard.bool(forKey: Self.healthSyncKey)
+    }
 
     func add(systolic: Int, diastolic: Int, pulse: Int?, measuredAt: Date, arm: BPArm?, position: BPPosition?, note: String?) {
         let reading = BloodPressureReading(systolic: systolic, diastolic: diastolic, pulse: pulse, measuredAt: measuredAt)

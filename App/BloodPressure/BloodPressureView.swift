@@ -27,7 +27,7 @@ struct BloodPressureView: View {
                 latestSection
                 trendSection
                 historySections
-                healthSection
+                if HealthKitBloodPressure.isEnabledInBuild { healthSection }
             }
             .listStyle(.insetGrouped)
             .refreshable { await importIfEnabled() }
@@ -195,7 +195,7 @@ struct BloodPressureView: View {
     }
 
     private func importIfEnabled() async {
-        guard healthSync else { return }
+        guard HealthKitBloodPressure.isEnabledInBuild, healthSync else { return }
         if let added = try? await store.importFromHealth(), added > 0 {
             healthMessage = "Imported \(added) reading\(added == 1 ? "" : "s") from Health."
         }
