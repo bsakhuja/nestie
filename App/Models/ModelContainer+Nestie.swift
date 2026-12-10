@@ -9,7 +9,7 @@ extension ModelContainer {
     /// entitlement, so adding the capability early would start syncing an
     /// unvetted schema to the private database. Flip this when sync lands.
     static func nestie(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
+        let schema = Schema(versionedSchema: SchemaV2.self)
         let configuration = ModelConfiguration(
             "Nestie",
             schema: schema,

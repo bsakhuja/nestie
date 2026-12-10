@@ -15,3 +15,16 @@ public enum DurationFormat {
         return String(format: "%d:%02d", minutes, seconds)
     }
 }
+
+extension DurationFormat {
+    /// Short hours-and-minutes for totals and "time since": "<1m", "8m",
+    /// "1h 5m", "2h". Seconds are dropped (rounded down).
+    public static func short(_ interval: TimeInterval) -> String {
+        let minutes = max(0, Int(interval.rounded(.down))) / 60
+        if minutes == 0 { return "<1m" }
+        let hours = minutes / 60
+        let rest = minutes % 60
+        if hours == 0 { return "\(rest)m" }
+        return rest == 0 ? "\(hours)h" : "\(hours)h \(rest)m"
+    }
+}

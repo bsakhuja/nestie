@@ -2,7 +2,7 @@
 
 A private, on-device pregnancy and baby tracker for one family. It's native SwiftUI with no backend, analytics or third-party code.
 
-**Status:** Phase 1 is the contraction timer.
+**Status:** Phase 1 (contraction timer) and Phase 2 (feeds and diapers, shown in After birth or Both mode) are built.
 
 ## Run it
 

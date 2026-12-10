@@ -23,6 +23,7 @@ enum AppModelContainer {
             // Launch arguments for simulator demos and UI tests:
             //   -inMemoryStore     don't touch the on-disk store
             //   -seedSampleData    fill with a realistic in-progress session
+            //                      and two days of feeds and diapers
             container = try .nestie(inMemory: arguments.contains("-inMemoryStore"))
         } catch {
             // No recovery path that wouldn't risk the user's data; crash
@@ -31,6 +32,7 @@ enum AppModelContainer {
         }
         if arguments.contains("-seedSampleData") {
             PreviewData.seed(into: container.mainContext, scenario: .inProgress, now: .now)
+            PreviewData.seedFeeding(into: container.mainContext, now: .now, nursingNow: false)
         }
         return container
     }()

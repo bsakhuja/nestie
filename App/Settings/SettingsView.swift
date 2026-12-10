@@ -1,6 +1,11 @@
 import NestieCore
 import SwiftUI
 
+extension VolumeUnit {
+    /// AppStorage key for the bottle volume display unit.
+    static let storageKey = "volumeUnit"
+}
+
 extension AppMode {
     /// AppStorage key for the persisted mode.
     static let storageKey = "appMode"
@@ -16,6 +21,7 @@ extension AppMode {
 
 struct SettingsView: View {
     @AppStorage(AppMode.storageKey) private var mode: AppMode = .default
+    @AppStorage(VolumeUnit.storageKey) private var volumeUnit: VolumeUnit = .default(for: .current)
 
     var body: some View {
         NavigationStack {
@@ -30,6 +36,16 @@ struct SettingsView: View {
                     Text("Focus")
                 } footer: {
                     Text(mode.summary)
+                }
+
+                Section {
+                    Picker("Bottle amounts", selection: $volumeUnit) {
+                        ForEach(VolumeUnit.allCases) { Text($0.title).tag($0) }
+                    }
+                } header: {
+                    Text("Feeding")
+                } footer: {
+                    Text("Amounts are stored in milliliters, so switching units never changes logged data.")
                 }
             }
             .navigationTitle("Settings")

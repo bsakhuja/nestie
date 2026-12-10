@@ -17,11 +17,25 @@ enum SchemaV1: VersionedSchema {
     }
 }
 
+/// Adds feeds and diapers. Contraction models are unchanged, so V2 lists
+/// the V1 classes rather than copying them; only new or changed models get
+/// a new nested type.
+enum SchemaV2: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        [SchemaV1.LaborSession.self, SchemaV1.Contraction.self, Feed.self, Diaper.self]
+    }
+}
+
 enum NestieMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+    }
 }
 
 /// Current model types. Later versions re-point these typealiases.
 typealias LaborSession = SchemaV1.LaborSession
 typealias Contraction = SchemaV1.Contraction
+typealias Feed = SchemaV2.Feed
+typealias Diaper = SchemaV2.Diaper
