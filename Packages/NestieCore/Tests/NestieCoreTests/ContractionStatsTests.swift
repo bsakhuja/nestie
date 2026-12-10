@@ -66,7 +66,7 @@ struct SummaryTests {
         let shuffled = [sorted[2], sorted[3], sorted[0], sorted[1]]
         let now = t0 + 820
         #expect(ContractionStats(contractions: shuffled, now: now) == ContractionStats(contractions: sorted, now: now))
-        #expect(ContractionStats(contractions: shuffled, now: now).averageInterval == (200 + 300 + 300) / 3)
+        #expect(ContractionStats(contractions: shuffled, now: now).averageInterval == TimeInterval(200 + 300 + 300) / 3)
     }
 
     @Test func contractionsOlderThanWindowAreExcluded() {
@@ -78,7 +78,7 @@ struct SummaryTests {
         // The interval spans the window edge, so it isn't averaged...
         #expect(stats.averageInterval == nil)
         // ...but the most recent interval is still reported.
-        #expect(stats.lastInterval == 90 * 60)
+        #expect(stats.lastInterval == TimeInterval(90 * 60))
     }
 
     @Test func windowBoundaryIsExclusiveAtTheOldEnd() {

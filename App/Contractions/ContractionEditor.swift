@@ -1,3 +1,4 @@
+import NestieCore
 import SwiftUI
 
 /// Edit or delete a contraction, or add one that was missed.
@@ -45,10 +46,10 @@ struct ContractionEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker("Started", selection: $startedAt, displayedComponents: [.date, .hourAndMinute])
+                    DatePicker("Started", selection: preservingSeconds($startedAt), displayedComponents: [.date, .hourAndMinute])
                     Toggle("Ended", isOn: $hasEnded)
                     if hasEnded {
-                        DatePicker("Ended at", selection: $endedAt, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Ended at", selection: preservingSeconds($endedAt), displayedComponents: [.date, .hourAndMinute])
                     }
                 } footer: {
                     if let validationMessage {
@@ -82,6 +83,18 @@ struct ContractionEditor: View {
                 }
             }
         }
+    }
+
+    /// DatePicker is minute-precision and zeroes seconds when the user spins
+    /// it. Route its writes through the merge so edits keep the stored
+    /// seconds and only change what the user actually picked.
+    private func preservingSeconds(_ value: Binding<Date>) -> Binding<Date> {
+        Binding(
+            get: { value.wrappedValue },
+            set: { picked in
+                value.wrappedValue = MinutePickerMerge.merge(picked, keepingSecondsOf: value.wrappedValue, notAfter: clock.now())
+            }
+        )
     }
 
     private var isAdding: Bool {
