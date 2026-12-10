@@ -43,7 +43,11 @@ targets:
       - target: NestieWidgets
     entitlements:
       path: App/Nestie.entitlements
-      properties: {}
+      properties:
+        # Blood pressure read/write. Needs a team that can use HealthKit;
+        # Xcode adds the capability to the App ID on first signed build.
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     info:
       path: App/Info.plist
       properties:
@@ -62,6 +66,8 @@ targets:
           - UIInterfaceOrientationPortrait
         UIRequiresFullScreen: true
         NSSupportsLiveActivities: true
+        NSHealthShareUsageDescription: Nestie reads blood pressure from Apple Health so readings from your cuff or other apps appear in one place.
+        NSHealthUpdateUsageDescription: Nestie saves the blood pressure readings you log to Apple Health.
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:

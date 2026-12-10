@@ -33,6 +33,7 @@ enum AppModelContainer {
         if arguments.contains("-seedSampleData") {
             PreviewData.seed(into: container.mainContext, scenario: .inProgress, now: .now)
             PreviewData.seedFeeding(into: container.mainContext, now: .now, nursingNow: false)
+            PreviewData.seedBloodPressure(into: container.mainContext, now: .now)
         }
         return container
     }()

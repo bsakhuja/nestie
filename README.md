@@ -2,7 +2,7 @@
 
 A private, on-device pregnancy and baby tracker for one family. It's native SwiftUI with no backend, analytics or third-party code.
 
-**Status:** Phase 1 (contraction timer), Phase 2 (feeds and diapers, separate tabs shown in After birth or Both mode) and Phase 3 (sleep and nap timer, shown in After birth or Both mode) are built.
+**Status:** Phase 1 (contraction timer), Phase 2 (feeds and diapers, separate tabs shown in After birth or Both mode) and Phase 3 (sleep and nap timer, shown in After birth or Both mode) are built, as is blood pressure tracking (Pregnancy or Both mode, with optional Apple Health sync).
 
 ## Run it
 
@@ -49,6 +49,7 @@ They also run with ⌘U in Xcode through the Nestie scheme.
 ### Capabilities
 
 - **Live Activities:** no entitlement or capability is needed. `NSSupportsLiveActivities` is already in the generated Info.plist. They work in the simulator. On a device, check Settings > Nestie > Live Activities. Updates are local (`pushType: nil`), so you don't need Push Notifications.
+- **HealthKit:** blood pressure read/write. `project.yml` sets the `com.apple.developer.healthkit` entitlement and the two usage strings, so run `xcodegen generate` and let Xcode add the capability to your App ID on the first signed build. Sync is off until you turn it on in the Blood pressure tab. Simulator: add sample data in the Health app first.
 - **iCloud / CloudKit:** this is deliberately **not** enabled yet. SwiftData turns on CloudKit mirroring automatically as soon as the target has a CloudKit entitlement. The store also sets `cloudKitDatabase: .none` explicitly (`ModelContainer+Nestie.swift`), so adding the capability early won't start a sync. Phase 6 will need the iCloud capability with CloudKit and a container, Background Modes > Remote notifications, and code changes (see below).
 
 ## Layout

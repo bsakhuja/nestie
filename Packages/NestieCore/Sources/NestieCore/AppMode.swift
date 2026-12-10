@@ -4,7 +4,7 @@ import Foundation
 /// identifiers; keep them in sync with nothing else (the app maps its tabs
 /// to these explicitly).
 public enum Feature: String, CaseIterable, Sendable {
-    case contractions, feed, diapers, sleep, milestones, appointments, symptoms
+    case contractions, feed, diapers, sleep, milestones, appointments, symptoms, bloodPressure
 }
 
 /// Which phase of the journey the app is focused on. Drives which feature
@@ -35,7 +35,7 @@ public enum AppMode: String, CaseIterable, Sendable, Identifiable {
     /// before birth, paediatric visits after.
     private var features: Set<Feature> {
         switch self {
-        case .pregnancy: [.contractions, .appointments, .symptoms]
+        case .pregnancy: [.contractions, .bloodPressure, .appointments, .symptoms]
         case .afterBirth: [.feed, .diapers, .sleep, .milestones, .appointments]
         case .both: Set(Feature.allCases)
         }

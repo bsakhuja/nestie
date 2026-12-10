@@ -20,6 +20,9 @@ enum PreviewData {
         case sleep
         /// `sleep`, plus a nap running now.
         case sleeping
+        /// Two weeks of readings: mostly normal, drifting up, ending with a
+        /// repeated high pair a few hours apart.
+        case bloodPressure
     }
 
     static func container(scenario: Scenario = .inProgress, now: Date = .now) -> ModelContainer {
@@ -46,7 +49,7 @@ enum PreviewData {
             ]
         case .patternMet:
             return (0...13).map { i in (Double(-65 * 60 + i * 290), 65) }
-        case .feeding, .nursing, .sleep, .sleeping:
+        case .feeding, .nursing, .sleep, .sleeping, .bloodPressure:
             return []
         }
     }
@@ -64,6 +67,9 @@ enum PreviewData {
             return
         case .sleeping:
             seedSleep(into: context, now: now, sleepingNow: true)
+            return
+        case .bloodPressure:
+            seedBloodPressure(into: context, now: now)
             return
         case .empty, .inProgress, .patternMet:
             break
@@ -141,6 +147,26 @@ enum PreviewData {
         if sleepingNow {
             context.insert(Sleep(kind: .nap, startedAt: now.addingTimeInterval(-25 * 60)))
         }
+        try? context.save()
+    }
+
+    /// Morning and evening readings for 14 days, trending up, with a high
+    /// pair (148/94, then 144/92 four and a half hours later) just before `now`.
+    static func seedBloodPressure(into context: ModelContext, now: Date) {
+        let calendar = Calendar.current
+        for daysAgo in (1...14).reversed() {
+            let day = calendar.startOfDay(for: now.addingTimeInterval(-Double(daysAgo) * 24 * 3600))
+            let drift = (14 - daysAgo) / 3
+            let morning = BloodPressureReading(systolic: 108 + drift + daysAgo % 3, diastolic: 68 + drift / 2, pulse: 76 + daysAgo % 4, measuredAt: day.addingTimeInterval(8 * 3600))
+            morning.position = .sitting
+            morning.arm = .left
+            context.insert(morning)
+            if daysAgo % 2 == 0 {
+                context.insert(BloodPressureReading(systolic: 112 + drift, diastolic: 72 + drift / 2, measuredAt: day.addingTimeInterval(19 * 3600)))
+            }
+        }
+        context.insert(BloodPressureReading(systolic: 148, diastolic: 94, pulse: 88, measuredAt: now.addingTimeInterval(-TimeInterval(5 * 3600))))
+        context.insert(BloodPressureReading(systolic: 144, diastolic: 92, pulse: 84, measuredAt: now.addingTimeInterval(-TimeInterval(30 * 60))))
         try? context.save()
     }
 }

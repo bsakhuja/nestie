@@ -6,7 +6,7 @@ import Testing
 struct AppModeTests {
     @Test func pregnancyShowsPrenatalFeaturesOnly() {
         let shown = Feature.allCases.filter { AppMode.pregnancy.includes($0) }
-        #expect(Set(shown) == [.contractions, .appointments, .symptoms])
+        #expect(Set(shown) == [.contractions, .bloodPressure, .appointments, .symptoms])
     }
 
     @Test func afterBirthShowsPostnatalFeaturesOnly() {
