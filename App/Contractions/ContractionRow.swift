@@ -14,7 +14,7 @@ struct ContractionRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(durationText)
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(contraction.isActive ? Color.red : Color.primary)
+                    .foregroundStyle(contraction.isActive ? Color(.activeText) : Color.primary)
                 Text(intervalText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

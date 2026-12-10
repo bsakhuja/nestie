@@ -11,6 +11,10 @@ struct ContractionStore {
     /// start and immediately stop a contraction.
     static let doubleTapGuard: TimeInterval = 0.6
 
+    /// Last accepted toggle, shared by the in-app button and the Live
+    /// Activity / Shortcuts intent so all entry points debounce together.
+    private static var lastToggleAt: Date?
+
     let context: ModelContext
     let clock: AppClock
 
@@ -18,12 +22,12 @@ struct ContractionStore {
 
     /// Starts a contraction, or stops the active one.
     @discardableResult
-    func toggle(active: Contraction?, lastTapAt: inout Date?) -> ToggleResult {
+    func toggle(active: Contraction?) -> ToggleResult {
         let now = clock.now()
-        if let lastTapAt, now.timeIntervalSince(lastTapAt) < Self.doubleTapGuard {
+        if let last = Self.lastToggleAt, abs(now.timeIntervalSince(last)) < Self.doubleTapGuard {
             return .ignored
         }
-        lastTapAt = now
+        Self.lastToggleAt = now
 
         if let active {
             active.endedAt = now
@@ -61,6 +65,21 @@ struct ContractionStore {
     /// explicitly too, in case any are orphaned (e.g. arrived via sync
     /// without their session). Object-by-object rather than a batch delete
     /// so deletions are tracked for a future sync engine.
+    /// The contraction in progress, if any (newest first if data ever has two).
+    func activeContraction() -> Contraction? {
+        var descriptor = FetchDescriptor<Contraction>(
+            predicate: #Predicate { $0.endedAt == nil },
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
+    }
+
+    func allSamples() -> [ContractionSample] {
+        let all = (try? context.fetch(FetchDescriptor<Contraction>())) ?? []
+        return all.map { ContractionSample($0) }
+    }
+
     func clearSession() {
         do {
             for contraction in try context.fetch(FetchDescriptor<Contraction>()) {

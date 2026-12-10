@@ -5,17 +5,25 @@ struct RootView: View {
     var showsUnavailableTabs = false
 
     @SceneStorage("selectedTab") private var selection: AppTab = .contractions
+    @State private var showsSplash = true
 
     private var tabs: [AppTab] {
         AppTab.allCases.filter { $0.isAvailable || showsUnavailableTabs }
     }
 
     var body: some View {
-        TabView(selection: $selection) {
-            ForEach(tabs) { tab in
-                tab.content
-                    .tabItem { Label(tab.title, systemImage: tab.systemImage) }
-                    .tag(tab)
+        ZStack {
+            TabView(selection: $selection) {
+                ForEach(tabs) { tab in
+                    tab.content
+                        .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                        .tag(tab)
+                }
+            }
+            if showsSplash {
+                SplashView { showsSplash = false }
+                    .transition(.identity)
+                    .zIndex(1)
             }
         }
     }

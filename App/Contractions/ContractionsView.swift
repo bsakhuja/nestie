@@ -11,15 +11,20 @@ struct ContractionsView: View {
 
     @Query(sort: \Contraction.startedAt, order: .reverse) private var contractions: [Contraction]
 
-    @State private var lastTapAt: Date?
     @State private var feedback = FeedbackEvent()
     @State private var editing: Contraction?
     @State private var isAddingMissed = false
     @State private var isConfirmingClear = false
+    @ScaledMetric(relativeTo: .largeTitle) private var buttonHeight: CGFloat = 168
+
+    /// Gap between the floating button and the bottom of the screen area.
+    private static let floatingBottomInset: CGFloat = 12
 
     private var store: ContractionStore { ContractionStore(context: context, clock: clock) }
     private var active: Contraction? { contractions.first { $0.endedAt == nil } }
     private var samples: [ContractionSample] { contractions.map { ContractionSample($0) } }
+
+    private static let statsRefresh: TimeInterval = 15
 
     private func currentStats() -> ContractionStats {
         ContractionStats(contractions: contractions, now: clock.now(), rule: rule)
@@ -27,46 +32,53 @@ struct ContractionsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                // Stats depend on "now" (the window slides), so they tick.
-                // Recomputing over a session's worth of rows is trivial.
-                Section {
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        SummaryPanel(stats: currentStats())
-                    }
-                } header: {
-                    Text("Last 60 minutes")
-                }
-                Section {
-                    TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        FiveOneOnePanel(status: currentStats().fiveOneOne, rule: rule)
-                    }
-                }
-
-                Section("Recent") {
-                    if contractions.isEmpty {
-                        Text("No contractions yet. Tap Start when one begins.")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(ContractionStats.timeline(contractions), id: \.contraction.persistentModelID) { entry in
-                        Button { editing = entry.contraction } label: {
-                            ContractionRow(entry: entry)
+                List {
+                    // Stats also re-render whenever the data changes. The ticks
+                    // only move the 60-minute window and 5-1-1 staleness, which
+                    // don't need second-level precision; ticking every second
+                    // re-laid out the List for nothing.
+                    Section {
+                        TimelineView(.periodic(from: .now, by: Self.statsRefresh)) { _ in
+                            SummaryPanel(stats: currentStats())
                         }
-                        .tint(Color.primary)
-                        .swipeActions {
-                            Button(role: .destructive) {
-                                store.delete(entry.contraction)
-                            } label: {
-                                Label("Delete", systemImage: "trash")
+                    } header: {
+                        Text("Last 60 minutes")
+                    }
+                    Section {
+                        TimelineView(.periodic(from: .now, by: Self.statsRefresh)) { _ in
+                            FiveOneOnePanel(status: currentStats().fiveOneOne, rule: rule)
+                        }
+                    }
+
+                    Section {
+                        if contractions.isEmpty {
+                            Text("No contractions yet. Tap Start when one begins.")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(ContractionStats.timeline(contractions), id: \.contraction.persistentModelID) { entry in
+                            Button { editing = entry.contraction } label: {
+                                ContractionRow(entry: entry)
+                            }
+                            .tint(Color.primary)
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    store.delete(entry.contraction)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
                             }
                         }
+                    } header: {
+                        Text("Recent")
                     }
                 }
-            }
-            .listStyle(.insetGrouped)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                timerButton
-            }
+                .listStyle(.insetGrouped)
+                // The standard way to pin a footer: the list insets its content
+                // by the footer's height, so the last row stops just above it and
+                // short lists still keep the button at the bottom.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    floatingButton
+                }
             .navigationTitle("Contractions")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
@@ -98,27 +110,40 @@ struct ContractionsView: View {
     }
 
     private var timerButton: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            TimerButton(activeStartedAt: active?.startedAt, now: clock.now(), action: toggle)
-        }
-        .containerRelativeFrame(.vertical) { height, _ in height * 0.38 }
-        .padding(.horizontal)
-        .padding(.bottom, 8)
-        .background(.bar)
+        TimerButton(activeStartedAt: active?.startedAt, action: toggle)
+    }
+
+    /// Bottom inset footer: the button with padding on all sides, over a
+    /// soft fade so rows scrolling underneath don't run into its edge.
+    private var floatingButton: some View {
+        timerButton
+            .frame(height: buttonHeight)
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 5)
+            .padding(.horizontal, 20)
+            .padding(.top, 20)
+            .padding(.bottom, Self.floatingBottomInset)
+            .background {
+                LinearGradient(
+                    colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground).opacity(0.92)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .allowsHitTesting(false)
+            }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 ShareLink(
-                    item: ContractionExport.plainText(contractions, stats: currentStats(), rule: rule),
+                    item: ContractionShareItem(samples: samples, rule: rule, format: .text),
                     subject: Text("Contractions"),
                     preview: SharePreview("Contractions (text)")
                 ) {
                     Label("Share as Text", systemImage: "doc.plaintext")
                 }
                 ShareLink(
-                    item: ContractionCSV(text: ContractionExport.csv(contractions)),
+                    item: ContractionShareItem(samples: samples, rule: rule, format: .csv),
                     preview: SharePreview("Contractions (CSV)")
                 ) {
                     Label("Share as CSV", systemImage: "tablecells")
@@ -143,7 +168,7 @@ struct ContractionsView: View {
     }
 
     private func toggle() {
-        switch store.toggle(active: active, lastTapAt: &lastTapAt) {
+        switch store.toggle(active: active) {
         case .started: feedback.fire(.started)
         case .stopped: feedback.fire(.stopped)
         case .ignored: break

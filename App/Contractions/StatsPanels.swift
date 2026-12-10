@@ -82,12 +82,12 @@ struct FiveOneOnePanel: View {
                 Spacer()
                 if status.isMet {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color(.success))
                         .accessibilityHidden(true)
                 }
             }
             ProgressView(value: status.progress)
-                .tint(status.isMet ? Color.green : Color.accentColor)
+                .tint(status.isMet ? Color(.success) : Color.accentColor)
                 .accessibilityHidden(true)
             Text(summary)
                 .font(.subheadline)

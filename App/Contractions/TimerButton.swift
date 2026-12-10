@@ -5,16 +5,12 @@ import SwiftUI
 /// a thumb reaches it one-handed.
 struct TimerButton: View {
     let activeStartedAt: Date?
-    let now: Date
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 72
     @ScaledMetric(relativeTo: .largeTitle) private var labelSize: CGFloat = 34
 
     private var isActive: Bool { activeStartedAt != nil }
-    private var elapsed: TimeInterval {
-        activeStartedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0
-    }
 
     var body: some View {
         Button(action: action) {
@@ -22,11 +18,13 @@ struct TimerButton: View {
                 Text(isActive ? "STOP" : "START")
                     .font(.system(size: labelSize, weight: .heavy, design: .rounded))
                     .tracking(2)
-                if isActive {
-                    Text(DurationFormat.clock(elapsed))
+                if let activeStartedAt {
+                    // Rendered and advanced by the system, like the Live
+                    // Activity timer: no view update per second.
+                    Text(timerInterval: activeStartedAt...Date.distantFuture, countsDown: false)
                         .font(.system(size: timerSize, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .contentTransition(.numericText())
+                        .multilineTextAlignment(.center)
                 } else {
                     Text("Tap when a contraction begins")
                         .font(.headline)
@@ -36,16 +34,18 @@ struct TimerButton: View {
             .minimumScaleFactor(0.5)
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(isActive ? Color.white : Color.black)
+            .foregroundStyle(isActive ? Color(.onActive) : Color(.onAccent))
             .background(
                 RoundedRectangle(cornerRadius: 36, style: .continuous)
-                    .fill(isActive ? Color.red : Color.accentColor)
+                    .fill(isActive ? Color(.activeFill) : Color.accentColor)
             )
             .contentShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
         }
         .buttonStyle(PressScaleButtonStyle())
         .accessibilityLabel(isActive ? "Stop contraction" : "Start contraction")
-        .accessibilityValue(isActive ? Text("Elapsed \(Duration.seconds(elapsed.rounded()), format: .units(allowed: [.hours, .minutes, .seconds], width: .wide))") : Text("No contraction in progress"))
+        // The timer text updates itself, so give VoiceOver the start time
+        // rather than an elapsed value that would be stale.
+        .accessibilityValue(activeStartedAt.map { Text("Started at \($0, format: .dateTime.hour().minute().second())") } ?? Text("No contraction in progress"))
         .accessibilityHint("Tip: two-finger double-tap anywhere also starts or stops.")
     }
 }
@@ -59,13 +59,13 @@ private struct PressScaleButtonStyle: ButtonStyle {
 }
 
 #Preview("Idle") {
-    TimerButton(activeStartedAt: nil, now: .now) {}
+    TimerButton(activeStartedAt: nil) {}
         .frame(height: 320)
         .padding()
 }
 
 #Preview("Running") {
-    TimerButton(activeStartedAt: Date.now.addingTimeInterval(-47), now: .now) {}
+    TimerButton(activeStartedAt: Date.now.addingTimeInterval(-47)) {}
         .frame(height: 320)
         .padding()
 }

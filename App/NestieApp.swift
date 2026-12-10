@@ -3,10 +3,22 @@ import SwiftUI
 
 @main
 struct NestieApp: App {
-    private let container: ModelContainer
+    var body: some Scene {
+        WindowGroup {
+            RootView(showsUnavailableTabs: ProcessInfo.processInfo.arguments.contains("-showPlaceholderTabs"))
+        }
+        .modelContainer(AppModelContainer.shared)
+    }
+}
 
-    init() {
+/// One container per process. The UI and the Live Activity / Shortcuts
+/// intents (which can launch the app in the background with no scene) must
+/// share it so @Query sees intent writes immediately.
+@MainActor
+enum AppModelContainer {
+    static let shared: ModelContainer = {
         let arguments = ProcessInfo.processInfo.arguments
+        let container: ModelContainer
         do {
             // Launch arguments for simulator demos and UI tests:
             //   -inMemoryStore     don't touch the on-disk store
@@ -20,12 +32,6 @@ struct NestieApp: App {
         if arguments.contains("-seedSampleData") {
             PreviewData.seed(into: container.mainContext, scenario: .inProgress, now: .now)
         }
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            RootView(showsUnavailableTabs: ProcessInfo.processInfo.arguments.contains("-showPlaceholderTabs"))
-        }
-        .modelContainer(container)
-    }
+        return container
+    }()
 }

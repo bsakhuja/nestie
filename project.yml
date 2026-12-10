@@ -9,9 +9,9 @@ options:
 
 settings:
   base:
-    # Change these two to match your Apple Developer account.
-    # Simulator builds work with DEVELOPMENT_TEAM left empty.
-    DEVELOPMENT_TEAM: ""
+    # DEVELOPMENT_TEAM comes from Config/Local.xcconfig (gitignored), via
+    # Config/Signing.xcconfig. Don't set it here: project settings override
+    # xcconfig values. Change APP_BUNDLE_ID if the ID is taken in your account.
     APP_BUNDLE_ID: com.bsakhuja.nestie
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
@@ -20,6 +20,12 @@ settings:
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # Color(.activeFill) etc. come from generated asset symbols (Shared/Brand.xcassets).
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOLS: YES
+
+configFiles:
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
 
 packages:
   NestieCore:
@@ -44,7 +50,12 @@ targets:
         CFBundleDisplayName: Nestie
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        # Static and instant: drawn by the system before any code runs.
+        # SplashView repeats this exact layout, then fades to reveal the app.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchWordmark
+          UIImageRespectsSafeAreaInsets: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
@@ -59,6 +70,8 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_PREVIEWS: YES
+        # Shared/ContractionIntents.swift runs its perform() only in the app.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) NESTIE_APP
 
   NestieWidgets:
     type: app-extension

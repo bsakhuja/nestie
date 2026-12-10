@@ -1,0 +1,7 @@
+// Per-developer signing, kept out of project.yml so `xcodegen generate`
+// never wipes it. Put your team in Config/Local.xcconfig (gitignored), e.g.
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//
+// `#include?` is optional: builds still work (simulator) if the file is missing.
+#include? "Local.xcconfig"
