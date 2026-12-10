@@ -26,7 +26,9 @@ final class HealthKitBloodPressure {
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var shareTypes: Set<HKSampleType> { [systolicType, diastolicType] }
-    private var readTypes: Set<HKObjectType> { [systolicType, diastolicType, correlationType] }
+    /// HealthKit throws (an uncaught NSException) if a correlation type is in
+    /// the authorization sets; access to the two quantity types covers it.
+    private var readTypes: Set<HKObjectType> { [systolicType, diastolicType] }
 
     func requestAuthorization() async throws {
         guard Self.isAvailable else { throw HealthError.unavailable }
