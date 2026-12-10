@@ -10,8 +10,8 @@ enum AppTab: String, CaseIterable, Identifiable {
 
     var isAvailable: Bool {
         switch self {
-        case .contractions, .feed, .diapers, .settings: true
-        case .sleep, .milestones, .appointments, .symptoms: false
+        case .contractions, .feed, .diapers, .sleep, .settings: true
+        case .milestones, .appointments, .symptoms: false
         }
     }
 
@@ -65,8 +65,9 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .contractions: ContractionsView()
         case .feed: FeedView()
         case .diapers: DiaperView()
+        case .sleep: SleepView()
         case .settings: SettingsView()
-        case .sleep, .milestones, .appointments, .symptoms: ComingSoonView(tab: self)
+        case .milestones, .appointments, .symptoms: ComingSoonView(tab: self)
         }
     }
 }

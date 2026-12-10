@@ -27,10 +27,26 @@ enum SchemaV2: VersionedSchema {
     }
 }
 
+/// Adds sleeps. Existing models are unchanged, so this is another
+/// lightweight (add-a-model) stage.
+enum SchemaV3: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        [
+            SchemaV1.LaborSession.self, SchemaV1.Contraction.self,
+            SchemaV2.Feed.self, SchemaV2.Diaper.self,
+            Sleep.self,
+        ]
+    }
+}
+
 enum NestieMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self] }
     static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)]
+        [
+            .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+            .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
+        ]
     }
 }
 
@@ -39,3 +55,4 @@ typealias LaborSession = SchemaV1.LaborSession
 typealias Contraction = SchemaV1.Contraction
 typealias Feed = SchemaV2.Feed
 typealias Diaper = SchemaV2.Diaper
+typealias Sleep = SchemaV3.Sleep

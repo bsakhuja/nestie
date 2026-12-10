@@ -16,6 +16,10 @@ enum PreviewData {
         case feeding
         /// `feeding`, plus a nursing session running on the right side.
         case nursing
+        /// Three days of nights and naps, none running.
+        case sleep
+        /// `sleep`, plus a nap running now.
+        case sleeping
     }
 
     static func container(scenario: Scenario = .inProgress, now: Date = .now) -> ModelContainer {
@@ -42,7 +46,7 @@ enum PreviewData {
             ]
         case .patternMet:
             return (0...13).map { i in (Double(-65 * 60 + i * 290), 65) }
-        case .feeding, .nursing:
+        case .feeding, .nursing, .sleep, .sleeping:
             return []
         }
     }
@@ -54,6 +58,12 @@ enum PreviewData {
             return
         case .nursing:
             seedFeeding(into: context, now: now, nursingNow: true)
+            return
+        case .sleep:
+            seedSleep(into: context, now: now, sleepingNow: false)
+            return
+        case .sleeping:
+            seedSleep(into: context, now: now, sleepingNow: true)
             return
         case .empty, .inProgress, .patternMet:
             break
@@ -106,6 +116,30 @@ enum PreviewData {
             timer.switchSide(at: start.addingTimeInterval(7 * 60))
             feed.nursing = timer
             context.insert(feed)
+        }
+        try? context.save()
+    }
+
+    /// Three days of one overnight sleep and a few naps; optionally a nap
+    /// that started 25 minutes ago and is still running.
+    static func seedSleep(into context: ModelContext, now: Date, sleepingNow: Bool) {
+        let hour: TimeInterval = 3600
+        let calendar = Calendar.current
+        for daysAgo in 0...2 {
+            let day = calendar.startOfDay(for: now.addingTimeInterval(-Double(daysAgo) * 24 * hour))
+            // Night: 20:30 the evening before to 05:50.
+            let nightStart = day.addingTimeInterval(-3.5 * hour)
+            let nightEnd = day.addingTimeInterval(5.8 * hour)
+            if nightEnd < now { context.insert(Sleep(kind: .night, startedAt: nightStart, endedAt: nightEnd)) }
+            for (offset, length) in [(8.5, 1.25), (12.0, 1.5), (15.5, 0.75)] {
+                let start = day.addingTimeInterval(offset * hour)
+                let end = start.addingTimeInterval(length * hour)
+                guard end < now.addingTimeInterval(-hour) else { continue }
+                context.insert(Sleep(kind: .nap, startedAt: start, endedAt: end))
+            }
+        }
+        if sleepingNow {
+            context.insert(Sleep(kind: .nap, startedAt: now.addingTimeInterval(-25 * 60)))
         }
         try? context.save()
     }
