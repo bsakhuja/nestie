@@ -47,6 +47,8 @@ struct SettingsView: View {
                 } footer: {
                     Text("Amounts are stored in milliliters, so switching units never changes logged data.")
                 }
+
+                AboutSection()
             }
             .navigationTitle("Settings")
         }

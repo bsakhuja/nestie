@@ -56,7 +56,7 @@ private struct StatTile: View {
 
 /// Informational progress toward the provider-style "5-1-1" pattern.
 struct FiveOneOnePanel: View {
-    static let disclaimer = "General guideline only. Follow your provider's instructions and call them with any concerns."
+    static let disclaimer = Disclaimers.fiveOneOne
 
     let status: FiveOneOneStatus
     let rule: FiveOneOneRule
