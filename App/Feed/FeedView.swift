@@ -2,19 +2,17 @@ import NestieCore
 import SwiftData
 import SwiftUI
 
-/// Feeds and diapers: today's totals, a day-grouped history, and a
-/// thumb-reach quick-add bar with the live nursing timer.
+/// Feeds: today's totals, a day-grouped history, and a thumb-reach
+/// quick-add bar with the live nursing timer. Diapers have their own tab.
 struct FeedView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.clock) private var clock
     @AppStorage(VolumeUnit.storageKey) private var unit: VolumeUnit = .default(for: .current)
 
     @Query(sort: \Feed.startedAt, order: .reverse) private var feeds: [Feed]
-    @Query(sort: \Diaper.changedAt, order: .reverse) private var diapers: [Diaper]
 
-    @State private var editing: FeedLogEntry?
+    @State private var editing: Feed?
     @State private var isAddingFeed = false
-    @State private var isAddingDiaper = false
     @State private var isLoggingBottle = false
     /// Bumped on every explicit log so the haptic fires on taps only.
     @State private var logCount = 0
@@ -26,41 +24,31 @@ struct FeedView: View {
     private var lastSide: BreastSide? { feeds.first { $0.kind == .breast }?.nursing.lastSide }
     private var lastBottle: Feed? { feeds.first { $0.kind == .bottle } }
 
-    private var entries: [FeedLogEntry] {
-        feeds.map(FeedLogEntry.feed) + diapers.map(FeedLogEntry.diaper)
-    }
-
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     TimelineView(.periodic(from: .now, by: Self.todayRefresh)) { _ in
-                        let now = clock.now()
-                        TodayPanel(
-                            totals: totals(feeds: feeds, diapers: diapers, on: now, now: now),
-                            sinceLastFeed: FeedHistory.lastFeedStart(feeds.map { $0.record(at: now) }, now: now)
-                                .map { now.timeIntervalSince($0) },
-                            unit: unit
-                        )
+                        todayPanel(now: clock.now())
                     }
                 } header: {
                     Text("Today")
                 }
 
-                if entries.isEmpty {
+                if feeds.isEmpty {
                     Section {
-                        Text("Nothing logged yet. Use the buttons below to log a feed or diaper.")
+                        Text("No feeds yet. Use the buttons below to start nursing or log a bottle.")
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                ForEach(DayGrouping.group(entries) { $0.date }, id: \.day) { group in
+                ForEach(DayGrouping.group(feeds) { $0.startedAt }, id: \.day) { group in
                     Section {
-                        ForEach(group.items) { entry in
-                            row(for: entry)
+                        ForEach(group.items) { feed in
+                            row(for: feed)
                         }
                     } header: {
-                        DayHeader(day: group.day, totals: totals(for: group))
+                        DayHeader(day: group.day, summary: summary(for: group))
                     }
                 }
             }
@@ -72,28 +60,25 @@ struct FeedView: View {
                     onNurse: { store.startNursing(on: $0, active: active); logCount += 1 },
                     onSwitch: { if let active { store.switchSide(active); logCount += 1 } },
                     onStop: { if let active { store.stopNursing(active); logCount += 1 } },
-                    onBottle: { isLoggingBottle = true },
-                    onDiaper: { store.logDiaper($0, at: clock.now()); logCount += 1 }
+                    onBottle: { isLoggingBottle = true }
                 )
             }
-            .navigationTitle("Feeds & Diapers")
+            .navigationTitle("Feeds")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbar }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { isAddingFeed = true } label: {
+                        Label("Add Past Feed", systemImage: "plus")
+                    }
+                }
+            }
         }
         .sensoryFeedback(.success, trigger: logCount)
-        .sheet(item: $editing) { entry in
-            switch entry {
-            case .feed(let feed):
-                FeedEditor(mode: .edit(feed), store: store, unit: unit, now: clock.now())
-            case .diaper(let diaper):
-                DiaperEditor(mode: .edit(diaper), store: store, now: clock.now())
-            }
+        .sheet(item: $editing) { feed in
+            FeedEditor(mode: .edit(feed), store: store, unit: unit, now: clock.now())
         }
         .sheet(isPresented: $isAddingFeed) {
             FeedEditor(mode: .add(lastBottleML: lastBottle?.amountML, lastContent: lastBottle?.bottleContent), store: store, unit: unit, now: clock.now())
-        }
-        .sheet(isPresented: $isAddingDiaper) {
-            DiaperEditor(mode: .add, store: store, now: clock.now())
         }
         .sheet(isPresented: $isLoggingBottle) {
             BottleSheet(
@@ -109,80 +94,55 @@ struct FeedView: View {
         }
     }
 
+    private func todayPanel(now: Date) -> some View {
+        let records = feeds.map { $0.record(at: now) }
+        let totals = DailyTotals(feeds: records, diapers: [], on: now)
+        let since = FeedHistory.lastFeedStart(records, now: now).map { now.timeIntervalSince($0) }
+        return TileGrid(tiles: [
+            .init(
+                title: "Last feed",
+                text: since.map { "\(DurationFormat.short($0)) ago" } ?? "–",
+                spoken: since.map { "\(spokenDuration($0)) ago" } ?? "None logged"
+            ),
+            .init(title: "Feeds", text: "\(totals.feeds)", spoken: "\(totals.feeds)"),
+            .init(
+                title: "Nursing",
+                text: totals.nursingSessions == 0 ? "–" : DurationFormat.short(totals.nursingTime),
+                spoken: totals.nursingSessions == 0 ? "None" : spokenDuration(totals.nursingTime)
+            ),
+            .init(
+                title: "Bottle",
+                text: totals.bottles == 0 ? "–" : unit.format(ml: totals.bottleML),
+                spoken: totals.bottles == 0 ? "None" : unit.format(ml: totals.bottleML)
+            ),
+        ])
+    }
+
     @ViewBuilder
-    private func row(for entry: FeedLogEntry) -> some View {
-        switch entry {
-        case .feed(let feed) where feed.isActive:
+    private func row(for feed: Feed) -> some View {
+        if feed.isActive {
             // Edited through the live controls, not the editor.
             FeedRow(feed: feed, unit: unit)
-        case .feed(let feed):
-            Button { editing = entry } label: { FeedRow(feed: feed, unit: unit) }
+        } else {
+            Button { editing = feed } label: { FeedRow(feed: feed, unit: unit) }
                 .tint(Color.primary)
                 .swipeActions {
                     Button(role: .destructive) { store.delete(feed) } label: { Label("Delete", systemImage: "trash") }
                 }
-        case .diaper(let diaper):
-            Button { editing = entry } label: { DiaperRow(diaper: diaper) }
-                .tint(Color.primary)
-                .swipeActions {
-                    Button(role: .destructive) { store.delete(diaper) } label: { Label("Delete", systemImage: "trash") }
-                }
         }
     }
 
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                Button { isAddingFeed = true } label: {
-                    Label("Add Past Feed", systemImage: "plus")
-                }
-                Button { isAddingDiaper = true } label: {
-                    Label("Add Past Diaper", systemImage: "plus")
-                }
-            } label: {
-                Label("Add", systemImage: "plus.circle")
-            }
-        }
-    }
-
-    private func totals(feeds: [Feed], diapers: [Diaper], on day: Date, now: Date) -> DailyTotals {
-        DailyTotals(feeds: feeds.map { $0.record(at: now) }, diapers: diapers.map(\.record), on: day)
-    }
-
-    private func totals(for group: DayGroup<FeedLogEntry>) -> DailyTotals {
-        var dayFeeds: [Feed] = []
-        var dayDiapers: [Diaper] = []
-        for entry in group.items {
-            switch entry {
-            case .feed(let feed): dayFeeds.append(feed)
-            case .diaper(let diaper): dayDiapers.append(diaper)
-            }
-        }
-        return totals(feeds: dayFeeds, diapers: dayDiapers, on: group.day, now: clock.now())
+    private func summary(for group: DayGroup<Feed>) -> String {
+        let now = clock.now()
+        let totals = DailyTotals(feeds: group.items.map { $0.record(at: now) }, diapers: [], on: group.day)
+        var parts = [totals.feeds == 1 ? "1 feed" : "\(totals.feeds) feeds"]
+        if totals.nursingSessions > 0 { parts.append(DurationFormat.short(totals.nursingTime)) }
+        if totals.bottles > 0 { parts.append(unit.format(ml: totals.bottleML)) }
+        return parts.joined(separator: " · ")
     }
 }
 
-/// One row of the merged history.
-enum FeedLogEntry: Identifiable {
-    case feed(Feed)
-    case diaper(Diaper)
-
-    var id: PersistentIdentifier {
-        switch self {
-        case .feed(let feed): feed.persistentModelID
-        case .diaper(let diaper): diaper.persistentModelID
-        }
-    }
-
-    var date: Date {
-        switch self {
-        case .feed(let feed): feed.startedAt
-        case .diaper(let diaper): diaper.changedAt
-        }
-    }
-}
-
-#Preview("Day of logs") {
+#Preview("Day of feeds") {
     FeedView()
         .modelContainer(PreviewData.container(scenario: .feeding))
 }

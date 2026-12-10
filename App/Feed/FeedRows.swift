@@ -35,7 +35,7 @@ struct FeedRow: View {
 
     private var title: String {
         switch feed.kind {
-        case .breast: "Nursed"
+        case .breast: "Breastfed"
         case .bottle: "Bottle"
         }
     }
@@ -48,7 +48,7 @@ struct FeedRow: View {
             let sides = BreastSide.allCases
                 .compactMap { side -> String? in
                     let seconds = side == .left ? timer.left : timer.right
-                    return seconds > 0 ? "\(side.initial) \(DurationFormat.short(seconds))" : nil
+                    return seconds > 0 ? "\(side.title) \(DurationFormat.short(seconds))" : nil
                 }
             return sides.isEmpty ? nil : sides.joined(separator: " · ")
         case .bottle:
@@ -63,9 +63,9 @@ struct FeedRow: View {
         let time = feed.startedAt.formatted(date: .omitted, time: .shortened)
         switch feed.kind {
         case .breast:
-            if feed.isActive { return "Nursing in progress, started \(time)" }
+            if feed.isActive { return "Breastfeeding in progress, started \(time)" }
             let timer = feed.nursing
-            return "Nursed at \(time). Left \(spokenDuration(timer.left)), right \(spokenDuration(timer.right))."
+            return "Breastfed at \(time). Left breast \(spokenDuration(timer.left)), right breast \(spokenDuration(timer.right))."
         case .bottle:
             return "Bottle at \(time). \(detail ?? "")"
         }
@@ -75,17 +75,9 @@ struct FeedRow: View {
 struct DiaperRow: View {
     let diaper: Diaper
 
-    private var systemImage: String {
-        switch diaper.kind {
-        case .wet: "drop.fill"
-        case .dirty: "smallcircle.filled.circle"
-        case .both: "drop.circle.fill"
-        }
-    }
-
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: systemImage)
+            Image(systemName: diaper.kind.systemImage)
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
                 .accessibilityHidden(true)

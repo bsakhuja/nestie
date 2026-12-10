@@ -28,6 +28,9 @@ public enum BreastSide: String, CaseIterable, Sendable, Identifiable {
 
     public var initial: String { self == .left ? "L" : "R" }
 
+    /// Unambiguous label for buttons and timers: "Left breast".
+    public var breastTitle: String { "\(title) breast" }
+
     /// Side to offer first for the next nursing session: alternate from the
     /// side used last. A default only; both sides are always one tap away.
     public static func suggestedStart(afterLastSide lastSide: BreastSide?) -> BreastSide {

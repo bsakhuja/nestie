@@ -4,13 +4,13 @@ import SwiftUI
 /// Every planned feature has a tab case now; unbuilt ones are hidden by
 /// `isAvailable` so later phases only flip a flag and supply a view.
 enum AppTab: String, CaseIterable, Identifiable {
-    case contractions, feed, sleep, milestones, appointments, symptoms, settings
+    case contractions, feed, diapers, sleep, milestones, appointments, symptoms, settings
 
     var id: Self { self }
 
     var isAvailable: Bool {
         switch self {
-        case .contractions, .feed, .settings: true
+        case .contractions, .feed, .diapers, .settings: true
         case .sleep, .milestones, .appointments, .symptoms: false
         }
     }
@@ -20,6 +20,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .contractions: .contractions
         case .feed: .feed
+        case .diapers: .diapers
         case .sleep: .sleep
         case .milestones: .milestones
         case .appointments: .appointments
@@ -36,6 +37,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .contractions: "Contractions"
         case .feed: "Feed"
+        case .diapers: "Diapers"
         case .sleep: "Sleep"
         case .milestones: "Milestones"
         case .appointments: "Appointments"
@@ -47,7 +49,8 @@ enum AppTab: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .contractions: "timer"
-        case .feed: "drop"
+        case .feed: "waterbottle"
+        case .diapers: "drop"
         case .sleep: "moon.zzz"
         case .milestones: "star"
         case .appointments: "calendar"
@@ -61,6 +64,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         switch self {
         case .contractions: ContractionsView()
         case .feed: FeedView()
+        case .diapers: DiaperView()
         case .settings: SettingsView()
         case .sleep, .milestones, .appointments, .symptoms: ComingSoonView(tab: self)
         }

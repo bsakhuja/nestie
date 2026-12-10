@@ -11,7 +11,7 @@ struct AppModeTests {
 
     @Test func afterBirthShowsPostnatalFeaturesOnly() {
         let shown = Feature.allCases.filter { AppMode.afterBirth.includes($0) }
-        #expect(Set(shown) == [.feed, .sleep, .milestones, .appointments])
+        #expect(Set(shown) == [.feed, .diapers, .sleep, .milestones, .appointments])
     }
 
     @Test func bothShowsEverything() {

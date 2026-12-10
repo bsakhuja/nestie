@@ -13,7 +13,7 @@ extension AppMode {
     var summary: String {
         switch self {
         case .pregnancy: "Contractions, appointments and symptoms."
-        case .afterBirth: "Feeds, sleep, milestones and appointments."
+        case .afterBirth: "Feeds, diapers, sleep, milestones and appointments."
         case .both: "Everything. Switching modes only changes which tabs are shown; no data is removed."
         }
     }
