@@ -4,13 +4,13 @@ import SwiftUI
 /// Every planned feature has a tab case now; unbuilt ones are hidden by
 /// `isAvailable` so later phases only flip a flag and supply a view.
 enum AppTab: String, CaseIterable, Identifiable {
-    case today, contractions, bloodPressure, feed, diapers, sleep, milestones, appointments, symptoms, settings
+    case today, contractions, bloodPressure, feed, diapers, sleep, history, milestones, appointments, symptoms, settings
 
     var id: Self { self }
 
     var isAvailable: Bool {
         switch self {
-        case .today, .contractions, .bloodPressure, .feed, .diapers, .sleep, .settings: true
+        case .today, .contractions, .bloodPressure, .feed, .diapers, .sleep, .history, .settings: true
         case .milestones, .appointments, .symptoms: false
         }
     }
@@ -26,7 +26,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .milestones: .milestones
         case .appointments: .appointments
         case .symptoms: .symptoms
-        case .today, .settings: nil
+        case .today, .history, .settings: nil
         }
     }
 
@@ -77,6 +77,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .feed: "Feed"
         case .diapers: "Diapers"
         case .sleep: "Sleep"
+        case .history: "History"
         case .milestones: "Milestones"
         case .appointments: "Appointments"
         case .symptoms: "Symptoms"
@@ -92,6 +93,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .feed: "waterbottle"
         case .diapers: "drop"
         case .sleep: "moon.zzz"
+        case .history: "calendar.badge.clock"
         case .milestones: "star"
         case .appointments: "calendar"
         case .symptoms: "list.bullet.clipboard"
@@ -108,6 +110,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .feed: FeedView()
         case .diapers: DiaperView()
         case .sleep: SleepView()
+        case .history: HistoryView()
         case .settings: SettingsView()
         case .milestones, .appointments, .symptoms: ComingSoonView(tab: self)
         }
