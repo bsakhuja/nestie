@@ -3,9 +3,14 @@ import SwiftUI
 
 @main
 struct NestieApp: App {
+    @UIApplicationDelegateAdaptor(NestieAppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             RootView(showsUnavailableTabs: ProcessInfo.processInfo.arguments.contains("-showPlaceholderTabs"))
+                .partnerJoinSheet()
+                // Off until turned on in Settings (or `-enableSync`).
+                .task { await SyncService.shared.startIfEnabled(localContainer: AppModelContainer.shared) }
         }
         .modelContainer(AppModelContainer.shared)
     }

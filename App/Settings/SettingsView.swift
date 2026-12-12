@@ -48,6 +48,8 @@ struct SettingsView: View {
                     Text("Amounts are stored in milliliters, so switching units never changes logged data.")
                 }
 
+                PartnerSyncSection()
+
                 AboutSection()
             }
             .navigationTitle("Settings")

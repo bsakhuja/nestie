@@ -40,7 +40,6 @@ enum Disclaimers {
         ),
     ]
 
-    /// Privacy statement for the About section. Update when CloudKit
-    /// sharing ships, since data will then also live in the user's iCloud.
-    static let privacy = "Your data is stored on this device only. If you turn on Apple Health sync for blood pressure, readings are shared with Apple Health under its own privacy controls. Nestie has no accounts, no servers and no analytics or tracking."
+    /// Privacy statement for the About section.
+    static let privacy = "Your data is stored on this device. If you turn on iCloud sync, feeds, diapers, sleep and contractions are also stored in your own iCloud account through Apple's CloudKit, and, if you invite a partner, shared with the person you choose. If you turn on Apple Health sync for blood pressure, readings are shared with Apple Health under its own privacy controls. Nestie has no accounts of its own, no servers and no analytics or tracking."
 }
