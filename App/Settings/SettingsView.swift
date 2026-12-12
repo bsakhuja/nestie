@@ -50,6 +50,10 @@ struct SettingsView: View {
 
                 PartnerSyncSection()
 
+                #if DEBUG
+                DebugMenuSection()
+                #endif
+
                 AboutSection()
             }
             .navigationTitle("Settings")

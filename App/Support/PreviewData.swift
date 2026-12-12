@@ -23,6 +23,9 @@ enum PreviewData {
         /// Two weeks of readings: mostly normal, drifting up, ending with a
         /// repeated high pair a few hours apart.
         case bloodPressure
+        /// Eight weeks of everything, for scroll, chart and stats
+        /// performance: feeds, diapers, sleep, readings, and a few old labors.
+        case heavyHistory
     }
 
     static func container(scenario: Scenario = .inProgress, now: Date = .now) -> ModelContainer {
@@ -49,7 +52,7 @@ enum PreviewData {
             ]
         case .patternMet:
             return (0...13).map { i in (Double(-65 * 60 + i * 290), 65) }
-        case .feeding, .nursing, .sleep, .sleeping, .bloodPressure:
+        case .feeding, .nursing, .sleep, .sleeping, .bloodPressure, .heavyHistory:
             return []
         }
     }
@@ -71,6 +74,9 @@ enum PreviewData {
         case .bloodPressure:
             seedBloodPressure(into: context, now: now)
             return
+        case .heavyHistory:
+            seedHeavyHistory(into: context, now: now)
+            return
         case .empty, .inProgress, .patternMet:
             break
         }
@@ -88,6 +94,24 @@ enum PreviewData {
             context.insert(contraction)
         }
         try? context.save()
+    }
+
+    /// Reuses the two-day, three-day and two-week seeders back to back so
+    /// each stays the single place to change its data.
+    static func seedHeavyHistory(into context: ModelContext, now: Date) {
+        let day: TimeInterval = 24 * 3600
+        for block in 0..<28 {
+            seedFeeding(into: context, now: now.addingTimeInterval(-Double(block) * 2 * day), nursingNow: false)
+        }
+        for block in 0..<19 {
+            seedSleep(into: context, now: now.addingTimeInterval(-Double(block) * 3 * day), sleepingNow: false)
+        }
+        for block in 0..<4 {
+            seedBloodPressure(into: context, now: now.addingTimeInterval(-Double(block) * 14 * day))
+        }
+        for block in 1...3 {
+            seed(into: context, scenario: .patternMet, now: now.addingTimeInterval(-Double(block) * 12 * day))
+        }
     }
 
     /// Roughly every three hours for two days: alternating nursing and
