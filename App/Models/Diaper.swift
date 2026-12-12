@@ -21,12 +21,3 @@ extension SchemaV2 {
         }
     }
 }
-
-extension SchemaV2.Diaper {
-    var kind: DiaperKind {
-        get { DiaperKind(rawValue: kindRaw) ?? .wet }
-        set { kindRaw = newValue.rawValue }
-    }
-
-    var record: DiaperRecord { DiaperRecord(kind: kind, changedAt: changedAt) }
-}

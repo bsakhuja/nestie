@@ -26,7 +26,3 @@ extension SchemaV1 {
         }
     }
 }
-
-// `duration`, `isActive` and `elapsed(at:)` come from the protocol extension.
-// Duration is derived rather than stored so edits can never leave it stale.
-extension SchemaV1.Contraction: ContractionTiming {}

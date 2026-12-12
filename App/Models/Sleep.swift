@@ -27,14 +27,3 @@ extension SchemaV3 {
         }
     }
 }
-
-extension SchemaV3.Sleep {
-    var kind: SleepKind {
-        get { SleepKind(rawValue: kindRaw) ?? .nap }
-        set { kindRaw = newValue.rawValue }
-    }
-
-    var isActive: Bool { endedAt == nil }
-
-    var record: SleepRecord { SleepRecord(kind: kind, startedAt: startedAt, endedAt: endedAt) }
-}

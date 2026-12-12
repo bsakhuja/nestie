@@ -53,21 +53,40 @@ enum SchemaV4: VersionedSchema {
     }
 }
 
+/// Adds `loggedBy` (which parent logged an entry) to contractions, feeds,
+/// diapers and sleeps. The attribute is optional, so this is a lightweight
+/// stage. LaborSession is copied too, because its inverse relationship has to
+/// point at the V5 Contraction. The V1-V3 classes stay frozen in their files;
+/// the live classes are in SchemaV5Models.swift. Blood pressure is unchanged
+/// and is not synced.
+enum SchemaV5: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
+    static var models: [any PersistentModel.Type] {
+        [
+            LaborSession.self, Contraction.self,
+            Feed.self, Diaper.self,
+            Sleep.self,
+            SchemaV4.BloodPressureReading.self,
+        ]
+    }
+}
+
 enum NestieMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self] }
     static var stages: [MigrationStage] {
         [
             .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
             .lightweight(fromVersion: SchemaV3.self, toVersion: SchemaV4.self),
+            .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self),
         ]
     }
 }
 
 /// Current model types. Later versions re-point these typealiases.
-typealias LaborSession = SchemaV1.LaborSession
-typealias Contraction = SchemaV1.Contraction
-typealias Feed = SchemaV2.Feed
-typealias Diaper = SchemaV2.Diaper
-typealias Sleep = SchemaV3.Sleep
+typealias LaborSession = SchemaV5.LaborSession
+typealias Contraction = SchemaV5.Contraction
+typealias Feed = SchemaV5.Feed
+typealias Diaper = SchemaV5.Diaper
+typealias Sleep = SchemaV5.Sleep
 typealias BloodPressureReading = SchemaV4.BloodPressureReading
