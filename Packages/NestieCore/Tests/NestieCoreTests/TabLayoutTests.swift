@@ -10,7 +10,7 @@ struct TabLayoutTests {
         TabLayout.resolve(
             available: available,
             pinnedFirst: ["today"],
-            pinnedLast: ["settings"],
+            required: ["settings"],
             hidden: hidden,
             order: order
         )
@@ -24,17 +24,17 @@ struct TabLayoutTests {
         #expect(resolve(hidden: ["bp"]) == ["today", "contractions", "appointments", "settings"])
     }
 
-    @Test func pinnedTabsCannotBeHidden() {
+    @Test func pinnedAndRequiredTabsCannotBeHidden() {
         #expect(resolve(hidden: ["today", "settings", "bp"]) == ["today", "contractions", "appointments", "settings"])
     }
 
-    @Test func hidingEverythingCustomizableLeavesPinnedTabs() {
+    @Test func hidingEverythingLeavesPinnedAndRequiredTabs() {
         let result = resolve(hidden: ["contractions", "bp", "appointments"])
         #expect(result == ["today", "settings"])
     }
 
-    @Test func pinnedTabsStayEvenWhenModeDoesNotListThem() {
-        let result = TabLayout.resolve(available: ["contractions"], pinnedFirst: ["today"], pinnedLast: ["settings"], hidden: ["contractions"])
+    @Test func pinnedAndRequiredTabsStayEvenWhenModeDoesNotListThem() {
+        let result = TabLayout.resolve(available: ["contractions"], pinnedFirst: ["today"], required: ["settings"], hidden: ["contractions"])
         #expect(result == ["today", "settings"])
     }
 
@@ -42,8 +42,21 @@ struct TabLayoutTests {
         #expect(resolve(order: ["appointments", "bp", "contractions"]) == ["today", "appointments", "bp", "contractions", "settings"])
     }
 
-    @Test func orderCannotMovePinnedTabs() {
-        #expect(resolve(order: ["settings", "bp", "today"]) == ["today", "bp", "contractions", "appointments", "settings"])
+    @Test func orderCannotMovePinnedFirstTabs() {
+        #expect(resolve(order: ["bp", "today"]) == ["today", "bp", "contractions", "appointments", "settings"])
+    }
+
+    @Test func orderCanMoveARequiredTab() {
+        #expect(resolve(order: ["bp", "settings", "contractions", "appointments"]) == ["today", "bp", "settings", "contractions", "appointments"])
+    }
+
+    @Test func movedRequiredTabStillCannotBeHidden() {
+        let result = resolve(hidden: ["settings"], order: ["settings", "bp"])
+        #expect(result == ["today", "settings", "bp", "contractions", "appointments"])
+    }
+
+    @Test func tabsNewToTheOrderGoBeforeARequiredTabLeftLast() {
+        #expect(resolve(order: ["bp", "settings"]) == ["today", "bp", "contractions", "appointments", "settings"])
     }
 
     @Test func unmentionedTabsFollowInDefaultOrder() {
@@ -59,13 +72,35 @@ struct TabLayoutTests {
     }
 
     @Test func customizableKeepsHiddenTabsAtTheirOrderedPosition() {
-        let list = TabLayout.customizable(available: available, pinnedFirst: ["today"], pinnedLast: ["settings"], order: ["bp"])
-        #expect(list == ["bp", "contractions", "appointments"])
+        let list = TabLayout.customizable(available: available, pinnedFirst: ["today"], required: ["settings"], order: ["bp"])
+        #expect(list == ["bp", "contractions", "appointments", "settings"])
     }
 
     @Test func mergedKeepsEntriesForTabsNotListed() {
         let merged = TabLayout.merged(newOrder: ["b", "a"], into: ["x", "a", "b", "y"])
         #expect(merged == ["b", "a", "x", "y"])
+    }
+
+    @Test func mergedKeepsARequiredTabLastAcrossModes() {
+        let merged = TabLayout.merged(newOrder: ["b", "s"], into: ["x", "s"], keepingLast: ["s"])
+        #expect(merged == ["b", "x", "s"])
+    }
+
+    @Test func mergedLeavesAMovedRequiredTabInPlace() {
+        let merged = TabLayout.merged(newOrder: ["s", "b"], into: ["x"], keepingLast: ["s"])
+        #expect(merged == ["s", "b", "x"])
+    }
+
+    @Test func splitKeepsFiveTabsOnTheBar() {
+        let split = TabLayout.split(["a", "b", "c", "d", "e"])
+        #expect(split.bar == ["a", "b", "c", "d", "e"])
+        #expect(split.overflow.isEmpty)
+    }
+
+    @Test func splitMovesTheFifthOnwardBehindMore() {
+        let split = TabLayout.split(["a", "b", "c", "d", "e", "f"])
+        #expect(split.bar == ["a", "b", "c", "d"])
+        #expect(split.overflow == ["e", "f"])
     }
 
     @Test func persistenceRoundTripsAndDropsJunk() {

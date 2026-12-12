@@ -25,7 +25,7 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationRoot {
             ScrollView {
                 VStack(spacing: 16) {
                     MonthHeader(

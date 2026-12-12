@@ -11,21 +11,29 @@ public enum TabLayout {
     /// - Parameters:
     ///   - available: tabs the mode allows (and that are built), in default order.
     ///   - pinnedFirst: tabs always shown, in this order, before everything else (Today).
-    ///   - pinnedLast: tabs always shown, in this order, after everything else (Settings).
-    ///   - hidden: tabs the user turned off. Ignored for pinned tabs.
+    ///   - required: tabs that cannot be hidden but can be reordered (Settings).
+    ///     By default they come after everything else.
+    ///   - hidden: tabs the user turned off. Ignored for pinned and required tabs.
     ///   - order: the user's preferred order. Unknown, hidden or pinned ids
     ///     are skipped; available tabs it doesn't mention keep their default
-    ///     order after the mentioned ones.
-    /// - Returns: never empty unless `available` and both pinned lists are.
+    ///     order after the mentioned ones, except that they go before a required
+    ///     tab the order ends with, so a tab left last stays last.
+    /// - Returns: never empty unless `available` and both other lists are.
     public static func resolve<ID: Hashable>(
         available: [ID],
         pinnedFirst: [ID] = [],
-        pinnedLast: [ID] = [],
+        required: [ID] = [],
         hidden: Set<ID> = [],
         order: [ID] = []
     ) -> [ID] {
-        let pinned = Set(pinnedFirst).union(pinnedLast)
-        let candidates = available.filter { !pinned.contains($0) && !hidden.contains($0) }
+        let first = unique(pinnedFirst)
+        let firstSet = Set(first)
+        let requiredSet = Set(required)
+
+        // Required tabs are shown even when the mode doesn't list them, so
+        // Settings is always reachable.
+        let optional = available.filter { !requiredSet.contains($0) && !hidden.contains($0) }
+        let candidates = unique(optional + required).filter { !firstSet.contains($0) }
         let candidateSet = Set(candidates)
 
         var seen = Set<ID>()
@@ -33,31 +41,50 @@ public enum TabLayout {
         for id in order where candidateSet.contains(id) && seen.insert(id).inserted {
             ordered.append(id)
         }
-        ordered += candidates.filter { !seen.contains($0) }
+        let unmentioned = candidates.filter { !seen.contains($0) }
+        let insertion = (ordered.lastIndex { !requiredSet.contains($0) }).map { $0 + 1 } ?? 0
+        if insertion < ordered.count {
+            ordered.insert(contentsOf: unmentioned, at: insertion)
+        } else {
+            ordered += unmentioned
+        }
 
-        // Pinned tabs are shown even when the mode doesn't list them, so the bar
-        // can never be empty and Settings is always reachable.
-        return unique(pinnedFirst) + ordered + unique(pinnedLast.filter { !pinnedFirst.contains($0) })
+        return first + ordered
     }
 
-    /// The tabs a user can reorder or toggle: available, not pinned, in the
-    /// order the bar shows them (hidden ones keep their ordered position).
+    /// The tabs a user can reorder: available or required, not pinned first, in
+    /// the order the bar shows them (hidden ones keep their ordered position).
     public static func customizable<ID: Hashable>(
         available: [ID],
         pinnedFirst: [ID] = [],
-        pinnedLast: [ID] = [],
+        required: [ID] = [],
         order: [ID] = []
     ) -> [ID] {
-        let all = resolve(available: available, pinnedFirst: pinnedFirst, pinnedLast: pinnedLast, order: order)
-        let pinned = Set(pinnedFirst).union(pinnedLast)
+        let all = resolve(available: available, pinnedFirst: pinnedFirst, required: required, order: order)
+        let pinned = Set(pinnedFirst)
         return all.filter { !pinned.contains($0) }
     }
 
     /// Merges a new order of the visible-in-settings tabs into the stored one,
     /// keeping stored entries for tabs not currently listed (other modes).
-    public static func merged<ID: Hashable>(newOrder: [ID], into stored: [ID]) -> [ID] {
+    /// A `keepingLast` tab that ends the new order also ends the result, so
+    /// other modes' tabs don't end up after it.
+    public static func merged<ID: Hashable>(newOrder: [ID], into stored: [ID], keepingLast: [ID] = []) -> [ID] {
         let listed = Set(newOrder)
-        return unique(newOrder + stored.filter { !listed.contains($0) })
+        var result = unique(newOrder + stored.filter { !listed.contains($0) })
+        if let last = newOrder.last, keepingLast.contains(last) {
+            result.removeAll { $0 == last }
+            result.append(last)
+        }
+        return result
+    }
+
+    /// Splits resolved tabs into those on the bar and those behind "More".
+    /// Up to `capacity` tabs all fit; beyond that, More takes the last slot.
+    public static func split<ID>(_ tabs: [ID], capacity: Int = 5) -> (bar: [ID], overflow: [ID]) {
+        guard tabs.count > capacity else { return (tabs, []) }
+        let visible = max(0, capacity - 1)
+        return (Array(tabs.prefix(visible)), Array(tabs.dropFirst(visible)))
     }
 
     // MARK: - Persistence (comma-separated identifiers in AppStorage)

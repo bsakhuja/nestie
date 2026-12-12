@@ -22,7 +22,7 @@ struct BloodPressureView: View {
     private var records: [BPRecord] { readings.map(\.record) }
 
     var body: some View {
-        NavigationStack {
+        NavigationRoot {
             List {
                 latestSection
                 trendSection

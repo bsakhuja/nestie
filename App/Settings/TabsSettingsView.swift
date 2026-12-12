@@ -11,12 +11,12 @@ struct TabsSettingsView: View {
 
     private var hidden: Set<AppTab> { Set(AppTab.decode(hiddenRaw)) }
 
-    /// Tabs this mode offers that the user can toggle, in bar order.
+    /// Tabs the user can reorder, in bar order.
     private var customizable: [AppTab] {
         TabLayout.customizable(
             available: AppTab.availableTabs(mode: mode),
             pinnedFirst: AppTab.pinnedFirst,
-            pinnedLast: AppTab.pinnedLast,
+            required: AppTab.required,
             order: AppTab.decode(orderRaw)
         )
     }
@@ -35,30 +35,31 @@ struct TabsSettingsView: View {
     private func move(from source: IndexSet, to destination: Int) {
         var list = customizable
         list.move(fromOffsets: source, toOffset: destination)
-        orderRaw = AppTab.encode(TabLayout.merged(newOrder: list, into: AppTab.decode(orderRaw)))
+        let merged = TabLayout.merged(newOrder: list, into: AppTab.decode(orderRaw), keepingLast: AppTab.required)
+        orderRaw = AppTab.encode(merged)
     }
 
     var body: some View {
         List {
             Section {
-                ForEach(AppTab.pinnedFirst) { pinnedRow($0) }
+                ForEach(AppTab.pinnedFirst) { alwaysShownRow($0).moveDisabled(true) }
             }
 
             Section {
                 ForEach(customizable) { tab in
-                    Toggle(isOn: binding(for: tab)) {
-                        Label(tab.title, systemImage: tab.systemImage)
+                    if tab.isRequired {
+                        alwaysShownRow(tab)
+                    } else {
+                        Toggle(isOn: binding(for: tab)) {
+                            Label(tab.title, systemImage: tab.systemImage)
+                        }
                     }
                 }
                 .onMove(perform: move)
             } header: {
                 Text("\(mode.title) tabs")
             } footer: {
-                Text("Hiding a tab never removes its data, and Today still shows its cards and running timers. Tabs for other modes appear when you switch modes. Tap Edit to reorder.")
-            }
-
-            Section {
-                ForEach(AppTab.pinnedLast) { pinnedRow($0) }
+                Text("Hiding a tab never removes its data, and Today still shows its cards and running timers. Tabs for other modes appear when you switch modes. Tap Edit to reorder, including where Settings sits. With more than five tabs, the extras go under More, so put the ones you use most first.")
             }
 
             Section {
@@ -74,13 +75,12 @@ struct TabsSettingsView: View {
         .toolbar { EditButton() }
     }
 
-    private func pinnedRow(_ tab: AppTab) -> some View {
+    private func alwaysShownRow(_ tab: AppTab) -> some View {
         LabeledContent {
             Text("Always shown").foregroundStyle(.secondary)
         } label: {
             Label(tab.title, systemImage: tab.systemImage)
         }
-        .moveDisabled(true)
     }
 }
 

@@ -25,7 +25,7 @@ struct FeedView: View {
     private var lastBottle: Feed? { feeds.first { $0.kind == .bottle } }
 
     var body: some View {
-        NavigationStack {
+        NavigationRoot {
             List {
                 Section {
                     TimelineView(.periodic(from: .now, by: Self.todayRefresh)) { _ in

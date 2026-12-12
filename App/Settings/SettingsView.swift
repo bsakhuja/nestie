@@ -23,8 +23,10 @@ struct SettingsView: View {
     @AppStorage(AppMode.storageKey) private var mode: AppMode = .default
     @AppStorage(VolumeUnit.storageKey) private var volumeUnit: VolumeUnit = .default(for: .current)
 
+    @Environment(\.settingsPath) private var path
+
     var body: some View {
-        NavigationStack {
+        NavigationRoot(path: path) {
             Form {
                 Section {
                     Picker("Mode", selection: $mode) {
@@ -39,7 +41,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink("Tabs") { TabsSettingsView() }
+                    NavigationLink("Tabs", value: Route.tabSettings)
                 } footer: {
                     Text("Choose which tabs appear in the tab bar and in what order.")
                 }

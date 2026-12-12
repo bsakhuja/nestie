@@ -32,7 +32,7 @@ struct ContractionsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationRoot {
                 List {
                     // Stats also re-render whenever the data changes. The ticks
                     // only move the 60-minute window and 5-1-1 staleness, which

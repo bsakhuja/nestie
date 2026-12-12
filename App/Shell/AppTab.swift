@@ -34,11 +34,12 @@ enum AppTab: String, CaseIterable, Identifiable {
     static let hiddenStorageKey = "hiddenTabs"
     static let orderStorageKey = "tabOrder"
 
-    /// Always in the bar: Today first, Settings last.
+    /// Today is always first. Settings can be moved but never hidden.
     static let pinnedFirst: [AppTab] = [.today]
-    static let pinnedLast: [AppTab] = [.settings]
+    static let required: [AppTab] = [.settings]
 
-    var isPinned: Bool { Self.pinnedFirst.contains(self) || Self.pinnedLast.contains(self) }
+    var isPinned: Bool { Self.pinnedFirst.contains(self) }
+    var isRequired: Bool { Self.required.contains(self) }
 
     static func decode(_ raw: String) -> [AppTab] {
         TabLayout.parse(raw).compactMap(AppTab.init(rawValue:))
@@ -59,7 +60,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         TabLayout.resolve(
             available: availableTabs(mode: mode, includeUnavailable: includeUnavailable),
             pinnedFirst: pinnedFirst,
-            pinnedLast: pinnedLast,
+            required: required,
             hidden: Set(decode(hiddenRaw)),
             order: decode(orderRaw)
         )

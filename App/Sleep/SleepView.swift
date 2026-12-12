@@ -20,7 +20,7 @@ struct SleepView: View {
     private var active: Sleep? { sleeps.first { $0.isActive } }
 
     var body: some View {
-        NavigationStack {
+        NavigationRoot {
             List {
                 Section {
                     TimelineView(.periodic(from: .now, by: Self.todayRefresh)) { _ in

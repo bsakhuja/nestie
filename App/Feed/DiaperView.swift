@@ -18,7 +18,7 @@ struct DiaperView: View {
     private var store: FeedStore { FeedStore(context: context, clock: clock) }
 
     var body: some View {
-        NavigationStack {
+        NavigationRoot {
             List {
                 Section {
                     TimelineView(.periodic(from: .now, by: Self.todayRefresh)) { _ in
