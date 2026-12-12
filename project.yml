@@ -6,13 +6,20 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
   generateEmptyDirectories: true
+  # Needs XcodeGen >= 2.47.0 (adds xcode27_0 = objectVersion 110 and an
+  # unknown projectFormat is a hard error). Xcode 27.3 has no newer format
+  # value in XcodeGen's docs, so xcode27_0 is the newest available.
+  projectFormat: xcode27_0
+  # Written to LastUpgradeCheck / LastUpgradeVersion so Xcode 27.3 doesn't
+  # prompt "Update to recommended settings".
+  xcodeVersion: "27.3"
 
 settings:
   base:
     # DEVELOPMENT_TEAM comes from Config/Local.xcconfig (gitignored), via
     # Config/Signing.xcconfig. Don't set it here: project settings override
     # xcconfig values. Change APP_BUNDLE_ID if the ID is taken in your account.
-    APP_BUNDLE_ID: com.bsakhuja.nestie
+    APP_BUNDLE_ID: com.bsakhuja.nestieapp
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
     MARKETING_VERSION: "0.1.0"
@@ -43,7 +50,15 @@ targets:
       - target: NestieWidgets
     entitlements:
       path: App/Nestie.entitlements
-      properties: {}
+      properties:
+        # Partner sync (CKSyncEngine). Needs a paid team; Xcode creates the
+        # container on first signing with automatic provisioning.
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.com.bsakhuja.nestie
+        com.apple.developer.icloud-services:
+          - CloudKit
+        # Xcode swaps this for "production" in Release/TestFlight archives.
+        aps-environment: development
     info:
       path: App/Info.plist
       properties:
@@ -62,6 +77,9 @@ targets:
           - UIInterfaceOrientationPortrait
         UIRequiresFullScreen: true
         NSSupportsLiveActivities: true
+        CKSharingSupported: true
+        UIBackgroundModes:
+          - remote-notification
         NSHealthShareUsageDescription: Nestie reads blood pressure from Apple Health so readings from your cuff or other apps appear in one place.
         NSHealthUpdateUsageDescription: Nestie saves the blood pressure readings you log to Apple Health.
         ITSAppUsesNonExemptEncryption: false
