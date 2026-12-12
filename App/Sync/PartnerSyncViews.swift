@@ -21,6 +21,10 @@ struct PartnerSyncSection: View {
             if enabled {
                 TextField("Your name", text: $name)
                     .textContentType(.givenName)
+                    // Only on submit: a per-keystroke stamp would label old entries "B".
+                    .onSubmit { Task { await service.backfillAuthorIfNeeded() } }
+
+                LabeledContent("Status") { StatusText(state: service.state) }
 
                 switch service.role {
                 case .owner:
@@ -36,6 +40,17 @@ struct PartnerSyncSection: View {
                 }
 
                 Button("Sync now") { Task { await service.syncNow() } }
+
+                #if DEBUG
+                Button("Join with copied link (debug)") {
+                    if let url = UIPasteboard.general.url
+                        ?? UIPasteboard.general.string.flatMap({ URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }) {
+                        Task { await service.receiveLink(url) }
+                    } else {
+                        service.lastError = "Copy the invitation link first."
+                    }
+                }
+                #endif
             }
         } header: {
             Text("Partner sync")
@@ -182,6 +197,22 @@ private struct JoinSheetModifier: ViewModifier {
             if let pending = service.pendingJoin {
                 JoinSheet(pending: pending)
             }
+        }
+    }
+}
+
+private struct StatusText: View {
+    let state: SyncState
+
+    var body: some View {
+        switch state {
+        case .off: Text("Off")
+        case .starting: Text("Starting…")
+        case .syncing: Text("Syncing…")
+        case .upToDate(let date):
+            Text("Up to date, \(date.formatted(.relative(presentation: .named)))")
+        case .noAccount: Text("Sign in to iCloud").foregroundStyle(.orange)
+        case .error(let message): Text(message).foregroundStyle(.red).lineLimit(2)
         }
     }
 }

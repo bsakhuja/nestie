@@ -60,6 +60,32 @@ actor SyncLocalStore {
         save()
     }
 
+    /// Stamps `loggedBy` on entries that have none and bumps `modifiedAt`, so
+    /// the change uploads. Returns how many rows changed.
+    @discardableResult
+    func stampMissingAuthor(_ name: String, now: Date) -> Int {
+        var count = 0
+        count += stamp(Contraction.self, name, now) { $0.loggedBy == nil } set: { $0.loggedBy = name }
+        count += stamp(Feed.self, name, now) { $0.loggedBy == nil } set: { $0.loggedBy = name }
+        count += stamp(Diaper.self, name, now) { $0.loggedBy == nil } set: { $0.loggedBy = name }
+        count += stamp(Sleep.self, name, now) { $0.loggedBy == nil } set: { $0.loggedBy = name }
+        if count > 0 { save() }
+        return count
+    }
+
+    private func stamp<M: SyncableModel>(
+        _ type: M.Type, _ name: String, _ now: Date,
+        where missing: (M) -> Bool, set: (M) -> Void
+    ) -> Int {
+        var count = 0
+        for model in all(type) where missing(model) {
+            set(model)
+            model.modifiedAt = now
+            count += 1
+        }
+        return count
+    }
+
     /// Deletes every synced row (joining a partner's data with "replace").
     func deleteAll() {
         for model in all(Contraction.self) { modelContext.delete(model) }

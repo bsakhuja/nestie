@@ -16,6 +16,11 @@ struct SleepRow: View {
                 Text(detail)
                     .font(.subheadline)
                     .foregroundStyle(sleep.isActive ? Color(.activeText) : .secondary)
+                if let by = AuthorName.otherParent(sleep.loggedBy) {
+                    Text("Logged by \(by)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -35,10 +40,11 @@ struct SleepRow: View {
     }
 
     private var accessibilityText: String {
+        let by = AuthorName.otherParent(sleep.loggedBy).map { ", logged by \($0)" } ?? ""
         guard let end = sleep.endedAt else {
-            return "\(sleep.kind.rowTitle), asleep since \(startText)"
+            return "\(sleep.kind.rowTitle), asleep since \(startText)\(by)"
         }
         let length = spokenDuration(max(0, end.timeIntervalSince(sleep.startedAt)))
-        return "\(sleep.kind.rowTitle), \(startText) to \(end.formatted(date: .omitted, time: .shortened)), \(length)"
+        return "\(sleep.kind.rowTitle), \(startText) to \(end.formatted(date: .omitted, time: .shortened)), \(length)\(by)"
     }
 }

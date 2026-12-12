@@ -19,6 +19,7 @@ actor SyncCoordinator: CKSyncEngineDelegate {
     private let zoneID: CKRecordZone.ID
     /// Called when the shared zone disappears (owner stopped sharing).
     private let onSharingEnded: @Sendable () async -> Void
+    private let onStatus: @Sendable (SyncState) async -> Void
     private var engine: CKSyncEngine?
     private var saveObserver: NSObjectProtocol?
     private var reconcileTask: Task<Void, Never>?
@@ -28,11 +29,13 @@ actor SyncCoordinator: CKSyncEngineDelegate {
         zoneID: CKRecordZone.ID,
         localContainer: ModelContainer,
         ledgerContainer: ModelContainer,
-        onSharingEnded: @escaping @Sendable () async -> Void = {}
+        onSharingEnded: @escaping @Sendable () async -> Void = {},
+        onStatus: @escaping @Sendable (SyncState) async -> Void = { _ in }
     ) {
         self.role = role
         self.zoneID = zoneID
         self.onSharingEnded = onSharingEnded
+        self.onStatus = onStatus
         self.local = SyncLocalStore(modelContainer: localContainer)
         self.ledger = SyncLedger(modelContainer: ledgerContainer)
     }
@@ -131,6 +134,10 @@ actor SyncCoordinator: CKSyncEngineDelegate {
             await handleFetched(changes)
         case .sentRecordZoneChanges(let sent):
             await handleSent(sent, syncEngine: syncEngine)
+        case .willFetchChanges, .willSendChanges:
+            await onStatus(.syncing)
+        case .didFetchChanges, .didSendChanges:
+            await onStatus(.upToDate(Date()))
         default:
             break
         }
@@ -265,6 +272,7 @@ actor SyncCoordinator: CKSyncEngineDelegate {
             syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
         default:
             log.error("Save failed for \(recordID.recordName, privacy: .public): \(failure.error.localizedDescription, privacy: .public)")
+            await onStatus(.error(failure.error.localizedDescription))
         }
     }
 

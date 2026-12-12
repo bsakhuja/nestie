@@ -18,6 +18,11 @@ struct ContractionRow: View {
                 Text(intervalText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                if let by = AuthorName.otherParent(contraction.loggedBy) {
+                    Text("Logged by \(by)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             .monospacedDigit()
         }
@@ -47,7 +52,8 @@ struct ContractionRow: View {
             "end time is before start time"
         }
         let apart = entry.intervalSincePrevious.map { ", \(spoken($0)) after the previous start" } ?? ", first contraction"
-        return "Started \(start), \(length)\(apart)"
+        let by = AuthorName.otherParent(contraction.loggedBy).map { ", logged by \($0)" } ?? ""
+        return "Started \(start), \(length)\(apart)\(by)"
     }
 
     private func spoken(_ interval: TimeInterval) -> String {

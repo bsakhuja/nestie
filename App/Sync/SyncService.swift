@@ -3,6 +3,15 @@ import Foundation
 import Observation
 import SwiftData
 
+enum SyncState: Equatable, Sendable {
+    case off
+    case starting
+    case syncing
+    case upToDate(Date)
+    case noAccount
+    case error(String)
+}
+
 /// A share invitation waiting for the user's decision.
 struct PendingJoin {
     var metadata: CKShare.Metadata
@@ -18,6 +27,7 @@ final class SyncService {
     static let shared = SyncService()
 
     private(set) var isRunning = false
+    private(set) var state: SyncState = .off
     private(set) var role: SyncRole = SyncSettings.role
     /// Set by the scene delegate when an invitation link is opened.
     var pendingJoin: PendingJoin?
@@ -51,6 +61,10 @@ final class SyncService {
 
     private func start() async {
         guard coordinator == nil, let localContainer else { return }
+        state = .starting
+        if let account = try? await container.accountStatus(), account != .available {
+            state = .noAccount
+        }
         role = SyncSettings.role
         let zoneID: CKRecordZone.ID
         switch role {
@@ -73,10 +87,12 @@ final class SyncService {
                 zoneID: zoneID,
                 localContainer: localContainer,
                 ledgerContainer: ledgerContainer,
-                onSharingEnded: { await SyncService.shared.sharingEnded() }
+                onSharingEnded: { await SyncService.shared.sharingEnded() },
+                onStatus: { newState in await SyncService.shared.setState(newState) }
             )
             self.coordinator = coordinator
             isRunning = true
+            if role == .owner { await backfillAuthorIfNeeded() }
             await coordinator.start()
         } catch {
             lastError = "Sync could not open its database: \(error.localizedDescription)"
@@ -87,6 +103,29 @@ final class SyncService {
         await coordinator?.stop()
         coordinator = nil
         isRunning = false
+        state = .off
+    }
+
+    fileprivate func setState(_ newState: SyncState) {
+        // Don't let a late event overwrite "no account" or a stopped state.
+        guard isRunning, state != .noAccount else { return }
+        state = newState
+    }
+
+    // MARK: - Author backfill
+
+    private static let backfillKey = "syncAuthorBackfilled"
+
+    /// Puts the owner's name on entries logged before it was set, once.
+    /// Safe only for the owner: after joining, existing shared rows belong
+    /// to the other parent.
+    func backfillAuthorIfNeeded() async {
+        guard SyncSettings.role == .owner,
+              !UserDefaults.standard.bool(forKey: Self.backfillKey),
+              let name = AuthorName.current,
+              let localContainer else { return }
+        await SyncLocalStore(modelContainer: localContainer).stampMissingAuthor(name, now: .now)
+        UserDefaults.standard.set(true, forKey: Self.backfillKey)
     }
 
     // MARK: - Owner: invite
@@ -121,6 +160,16 @@ final class SyncService {
         pendingJoin = PendingJoin(metadata: metadata, ownerName: name.isEmpty ? "your partner" : name)
     }
 
+    /// Opens an invitation from its link. Used by the debug "Join with link"
+    /// button, since a Simulator can't route icloud.com links to the app.
+    func receiveLink(_ url: URL) async {
+        do {
+            receive(try await container.shareMetadata(for: url))
+        } catch {
+            lastError = "That link didn't work: \(error.localizedDescription)"
+        }
+    }
+
     func cancelJoin() { pendingJoin = nil }
 
     /// Accepts the invitation. `replaceLocal` discards this device's entries
@@ -133,9 +182,14 @@ final class SyncService {
             _ = try await container.accept(pending.metadata)
             let ledger = SyncLedger(modelContainer: try ModelContainer.nestieSync())
             await ledger.removeAll() // old ledger belongs to the private zone
+            let store = SyncLocalStore(modelContainer: localContainer)
             if replaceLocal {
-                await SyncLocalStore(modelContainer: localContainer).deleteAll()
+                await store.deleteAll()
+            } else if let name = AuthorName.current {
+                // These rows are this parent's own; label them before upload.
+                await store.stampMissingAuthor(name, now: .now)
             }
+            UserDefaults.standard.set(true, forKey: Self.backfillKey)
             SyncSettings.sharedZoneID = pending.metadata.share.recordID.zoneID
             UserDefaults.standard.set(pending.ownerName, forKey: SyncSettings.sharedOwnerDisplayKey)
             SyncSettings.role = .participant

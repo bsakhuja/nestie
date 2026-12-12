@@ -19,6 +19,11 @@ struct FeedRow: View {
                         .font(.subheadline)
                         .foregroundStyle(feed.isActive ? Color(.activeText) : .secondary)
                 }
+                if let by = AuthorName.otherParent(feed.loggedBy) {
+                    Text("Logged by \(by)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 12)
             Text(feed.startedAt, format: .dateTime.hour().minute())
@@ -60,6 +65,11 @@ struct FeedRow: View {
     }
 
     private var accessibilityText: String {
+        let by = AuthorName.otherParent(feed.loggedBy).map { " Logged by \($0)." } ?? ""
+        return baseAccessibilityText + by
+    }
+
+    private var baseAccessibilityText: String {
         let time = feed.startedAt.formatted(date: .omitted, time: .shortened)
         switch feed.kind {
         case .breast:
@@ -81,8 +91,15 @@ struct DiaperRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
                 .accessibilityHidden(true)
-            Text("Diaper · \(diaper.kind.title)")
-                .font(.body.weight(.medium))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Diaper · \(diaper.kind.title)")
+                    .font(.body.weight(.medium))
+                if let by = AuthorName.otherParent(diaper.loggedBy) {
+                    Text("Logged by \(by)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Spacer(minLength: 12)
             Text(diaper.changedAt, format: .dateTime.hour().minute())
                 .font(.subheadline)
@@ -92,7 +109,7 @@ struct DiaperRow: View {
         .padding(.vertical, 2)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(diaper.kind.title) diaper at \(diaper.changedAt.formatted(date: .omitted, time: .shortened))")
+        .accessibilityLabel("\(diaper.kind.title) diaper at \(diaper.changedAt.formatted(date: .omitted, time: .shortened))\(AuthorName.otherParent(diaper.loggedBy).map { ", logged by \($0)" } ?? "")")
         .accessibilityHint("Double-tap to edit.")
     }
 }
