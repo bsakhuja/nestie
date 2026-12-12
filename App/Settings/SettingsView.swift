@@ -39,6 +39,12 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink("Tabs") { TabsSettingsView() }
+                } footer: {
+                    Text("Choose which tabs appear in the tab bar and in what order.")
+                }
+
+                Section {
                     Picker("Bottle amounts", selection: $volumeUnit) {
                         ForEach(VolumeUnit.allCases) { Text($0.title).tag($0) }
                     }

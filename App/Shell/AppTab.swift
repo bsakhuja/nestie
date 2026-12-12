@@ -30,6 +30,41 @@ enum AppTab: String, CaseIterable, Identifiable {
         }
     }
 
+    /// AppStorage keys: comma-separated raw values. Device-local, never synced.
+    static let hiddenStorageKey = "hiddenTabs"
+    static let orderStorageKey = "tabOrder"
+
+    /// Always in the bar: Today first, Settings last.
+    static let pinnedFirst: [AppTab] = [.today]
+    static let pinnedLast: [AppTab] = [.settings]
+
+    var isPinned: Bool { Self.pinnedFirst.contains(self) || Self.pinnedLast.contains(self) }
+
+    static func decode(_ raw: String) -> [AppTab] {
+        TabLayout.parse(raw).compactMap(AppTab.init(rawValue:))
+    }
+
+    static func encode(_ tabs: [AppTab]) -> String {
+        TabLayout.encode(tabs.map(\.rawValue))
+    }
+
+    /// Tabs the mode allows (and that are built), before user customisation.
+    static func availableTabs(mode: AppMode, includeUnavailable: Bool = false) -> [AppTab] {
+        allCases.filter { ($0.isAvailable || includeUnavailable) && $0.isVisible(in: mode) }
+    }
+
+    /// The tab bar: mode decides what is available, the hidden set and order
+    /// from Settings apply within that.
+    static func visibleTabs(mode: AppMode, hiddenRaw: String, orderRaw: String, includeUnavailable: Bool = false) -> [AppTab] {
+        TabLayout.resolve(
+            available: availableTabs(mode: mode, includeUnavailable: includeUnavailable),
+            pinnedFirst: pinnedFirst,
+            pinnedLast: pinnedLast,
+            hidden: Set(decode(hiddenRaw)),
+            order: decode(orderRaw)
+        )
+    }
+
     func isVisible(in mode: AppMode) -> Bool {
         feature.map(mode.includes) ?? true
     }

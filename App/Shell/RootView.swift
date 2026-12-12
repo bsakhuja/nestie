@@ -6,18 +6,28 @@ struct RootView: View {
     var showsUnavailableTabs = false
 
     @AppStorage(AppMode.storageKey) private var mode: AppMode = .default
+    @AppStorage(AppTab.hiddenStorageKey) private var hiddenRaw = ""
+    @AppStorage(AppTab.orderStorageKey) private var orderRaw = ""
     @SceneStorage("selectedTab") private var selection: AppTab = .today
     @State private var showsSplash = true
+    /// A tab opened from Today while it is hidden from the bar.
+    @State private var presentedTab: AppTab?
 
     private var tabs: [AppTab] {
-        AppTab.allCases.filter { ($0.isAvailable || showsUnavailableTabs) && $0.isVisible(in: mode) }
+        AppTab.visibleTabs(mode: mode, hiddenRaw: hiddenRaw, orderRaw: orderRaw, includeUnavailable: showsUnavailableTabs)
+    }
+
+    /// Switches to the tab, or shows it as a sheet when the user hid it from
+    /// the bar (Today still shows its cards and running timers).
+    private func open(_ tab: AppTab) {
+        if tabs.contains(tab) { selection = tab } else { presentedTab = tab }
     }
 
     /// Today is the one tab that needs to switch tabs itself.
     @ViewBuilder
     private func content(for tab: AppTab) -> some View {
         if tab == .today {
-            TodayView(open: { selection = $0 })
+            TodayView(open: open)
         } else {
             tab.content
         }
@@ -38,8 +48,12 @@ struct RootView: View {
                     .zIndex(1)
             }
         }
-        // A mode switch can hide the selected tab; fall back to the first one.
-        .onChange(of: mode) {
+        .sheet(item: $presentedTab) { tab in
+            tab.content
+                .presentationDragIndicator(.visible)
+        }
+        // A mode switch or a hidden tab can remove the selected tab; fall back to the first one.
+        .onChange(of: tabs) {
             if !tabs.contains(selection), let first = tabs.first { selection = first }
         }
     }
